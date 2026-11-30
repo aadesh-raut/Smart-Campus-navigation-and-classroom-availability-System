@@ -14,6 +14,7 @@ app = FastAPI(title="Smart Campus System API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origin_regex=r"^http://(localhost|127\.0\.0\.1):\d+$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -339,7 +340,7 @@ def api_mark_holiday(target_date: date, current_user: User = Depends(require_man
 from services.manager import (
     create_location, update_location, delete_location,
     create_edge, update_edge, delete_edge,
-    get_all_users, update_user_role
+    get_all_users, create_user, update_user_role, delete_user
 )
 
 class LocationCreate(BaseModel):
@@ -366,6 +367,13 @@ class EdgeCreate(BaseModel):
 
 class RoleUpdate(BaseModel):
     role: UserRole
+
+class UserCreate(BaseModel):
+    username: str
+    password: str
+    role: UserRole
+    email: Optional[str] = None
+    full_name: Optional[str] = None
 
 @app.get("/api/manager/locations")
 def api_manager_get_locations(current_user: User = Depends(require_manager), db: Session = Depends(get_db)):
@@ -473,14 +481,43 @@ def api_manager_get_users(current_user: User = Depends(require_manager), db: Ses
     return [{
         "id": u.id,
         "username": u.username,
+        "email": u.email,
         "role": u.role.value
     } for u in users]
+
+@app.post("/api/manager/users", status_code=status.HTTP_201_CREATED)
+def api_manager_create_user(data: UserCreate, current_user: User = Depends(require_manager), db: Session = Depends(get_db)):
+    try:
+        u = create_user(
+            db,
+            username=data.username,
+            password=data.password,
+            role=data.role,
+            email=data.email,
+            full_name=data.full_name,
+        )
+        return {
+            "id": u.id,
+            "username": u.username,
+            "email": u.email,
+            "role": u.role.value,
+            "message": f"User '{u.username}' created with role {u.role.value}"
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 @app.patch("/api/manager/users/{user_id}/role")
 def api_manager_update_user_role(user_id: int, data: RoleUpdate, current_user: User = Depends(require_manager), db: Session = Depends(get_db)):
     try:
         u = update_user_role(db, user_id, data.role, current_user.id)
         return {"id": u.id, "message": "Role updated successfully", "new_role": u.role.value}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.delete("/api/manager/users/{user_id}")
+def api_manager_delete_user(user_id: int, current_user: User = Depends(require_manager), db: Session = Depends(get_db)):
+    try:
+        return delete_user(db, user_id, current_user.id)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 

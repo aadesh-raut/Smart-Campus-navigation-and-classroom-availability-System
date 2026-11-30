@@ -41,7 +41,10 @@ export function NavigationPage() {
     Promise.all([
       navigationApi.getLocations(token),
       navigationApi.getEdges(token),
-      navigationApi.getRooms(token)
+      navigationApi.getRooms(token).catch(err => {
+        console.warn("Campus rooms load notice:", err);
+        return [];
+      })
     ])
     .then(([locs, edgs, rms]) => {
       setLocations(locs);

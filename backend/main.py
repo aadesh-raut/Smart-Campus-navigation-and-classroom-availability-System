@@ -1,6 +1,8 @@
 import os
 import uuid
 import shutil
+from typing import List, Optional, Dict, Any
+from pydantic import BaseModel
 from fastapi import FastAPI, Depends, File, UploadFile, Form, HTTPException, status
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
@@ -16,6 +18,7 @@ app = FastAPI(title="Smart Campus System API")
 
 # Ensure uploads directory exists and mount static files
 os.makedirs("uploads/events", exist_ok=True)
+os.makedirs("uploads/notifications", exist_ok=True)
 app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
 # Configure CORS for frontend
@@ -88,7 +91,18 @@ def login_for_access_token(form_data: OAuth2PasswordRequestForm = Depends(), db:
 
 @app.get("/me")
 def read_users_me(current_user: User = Depends(get_current_user)):
-    return {"username": current_user.username, "role": current_user.role.value}
+    return {
+        "id": current_user.id,
+        "username": current_user.username,
+        "email": current_user.email,
+        "role": current_user.role.value,
+        "department_id": current_user.department_id,
+        "department_name": current_user.department.name if current_user.department else None,
+        "branch_id": current_user.branch_id,
+        "branch_name": current_user.branch.name if current_user.branch else None,
+        "division_id": current_user.division_id,
+        "division_name": f"Division {current_user.division.name}" if current_user.division else None,
+    }
 
 # Protected Routes
 require_student = RoleChecker([UserRole.STUDENT])
@@ -97,7 +111,16 @@ require_manager = RoleChecker([UserRole.MANAGER])
 
 @app.get("/api/student/dashboard")
 def student_dashboard(current_user: User = Depends(require_student)):
-    return {"message": "Welcome to Student Dashboard", "user": current_user.username}
+    return {
+        "message": "Welcome to Student Dashboard",
+        "user": current_user.username,
+        "department_id": current_user.department_id,
+        "department_name": current_user.department.name if current_user.department else None,
+        "branch_id": current_user.branch_id,
+        "branch_name": current_user.branch.name if current_user.branch else None,
+        "division_id": current_user.division_id,
+        "division_name": f"Division {current_user.division.name}" if current_user.division else None,
+    }
 
 @app.get("/api/faculty/dashboard")
 def faculty_dashboard(current_user: User = Depends(require_faculty)):
@@ -382,6 +405,9 @@ class UserCreate(BaseModel):
     role: UserRole
     email: Optional[str] = None
     full_name: Optional[str] = None
+    department_id: Optional[int] = None
+    branch_id: Optional[int] = None
+    division_id: Optional[int] = None
 
 @app.get("/api/manager/locations")
 def api_manager_get_locations(current_user: User = Depends(require_manager), db: Session = Depends(get_db)):
@@ -490,7 +516,13 @@ def api_manager_get_users(current_user: User = Depends(require_manager), db: Ses
         "id": u.id,
         "username": u.username,
         "email": u.email,
-        "role": u.role.value
+        "role": u.role.value,
+        "department_id": u.department_id,
+        "department_name": u.department.name if u.department else None,
+        "branch_id": u.branch_id,
+        "branch_name": u.branch.name if u.branch else None,
+        "division_id": u.division_id,
+        "division_name": f"Division {u.division.name}" if u.division else None,
     } for u in users]
 
 @app.post("/api/manager/users", status_code=status.HTTP_201_CREATED)
@@ -503,12 +535,18 @@ def api_manager_create_user(data: UserCreate, current_user: User = Depends(requi
             role=data.role,
             email=data.email,
             full_name=data.full_name,
+            department_id=data.department_id,
+            branch_id=data.branch_id,
+            division_id=data.division_id,
         )
         return {
             "id": u.id,
             "username": u.username,
             "email": u.email,
             "role": u.role.value,
+            "department_id": u.department_id,
+            "branch_id": u.branch_id,
+            "division_id": u.division_id,
             "message": f"User '{u.username}' created with role {u.role.value}"
         }
     except ValueError as e:
@@ -620,6 +658,299 @@ def api_manager_delete_event(event_id: int, current_user: User = Depends(require
         return delete_event(db, event_id)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+# ==========================================
+# Phase 21: Academic Structure & Faculty Assignments
+# ==========================================
+from services.academic_structure import (
+    get_academic_structure, create_department, update_department, delete_department,
+    create_branch, update_branch, delete_branch,
+    create_division, update_division, delete_division,
+    get_faculty_assignment_list, assign_faculty_divisions,
+    remove_faculty_assignment, clear_faculty_assignments,
+    get_faculty_authorized_assignments, assign_student_academic_group
+)
+
+class DepartmentCreate(BaseModel):
+    name: str
+    code: Optional[str] = None
+
+class BranchCreate(BaseModel):
+    department_id: int
+    name: str
+    code: Optional[str] = None
+
+class BranchUpdate(BaseModel):
+    name: str
+    code: Optional[str] = None
+
+class DivisionCreate(BaseModel):
+    branch_id: int
+    name: str
+
+class DivisionUpdate(BaseModel):
+    name: str
+
+class FacultyAssignmentRequest(BaseModel):
+    faculty_id: int
+    department_id: int
+    branch_id: int
+    division_ids: List[int]
+
+class StudentAcademicAssignRequest(BaseModel):
+    department_id: Optional[int] = None
+    branch_id: Optional[int] = None
+    division_id: Optional[int] = None
+
+DepartmentCreate.model_rebuild()
+BranchCreate.model_rebuild()
+BranchUpdate.model_rebuild()
+DivisionCreate.model_rebuild()
+DivisionUpdate.model_rebuild()
+FacultyAssignmentRequest.model_rebuild()
+StudentAcademicAssignRequest.model_rebuild()
+
+@app.get("/api/academic/structure")
+def api_get_academic_structure(db: Session = Depends(get_db)):
+    return get_academic_structure(db)
+
+@app.post("/api/manager/departments", status_code=status.HTTP_201_CREATED)
+def api_manager_create_department(data: DepartmentCreate, current_user: User = Depends(require_manager), db: Session = Depends(get_db)):
+    try:
+        dept = create_department(db, data.name, data.code)
+        return {"id": dept.id, "name": dept.name, "code": dept.code, "message": "Department created successfully"}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.put("/api/manager/departments/{dept_id}")
+def api_manager_update_department(dept_id: int, data: DepartmentCreate, current_user: User = Depends(require_manager), db: Session = Depends(get_db)):
+    try:
+        dept = update_department(db, dept_id, data.name, data.code)
+        return {"id": dept.id, "name": dept.name, "code": dept.code, "message": "Department updated successfully"}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.delete("/api/manager/departments/{dept_id}")
+def api_manager_delete_department(dept_id: int, current_user: User = Depends(require_manager), db: Session = Depends(get_db)):
+    try:
+        return delete_department(db, dept_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/api/manager/branches", status_code=status.HTTP_201_CREATED)
+def api_manager_create_branch(data: BranchCreate, current_user: User = Depends(require_manager), db: Session = Depends(get_db)):
+    try:
+        branch = create_branch(db, data.department_id, data.name, data.code)
+        return {"id": branch.id, "name": branch.name, "code": branch.code, "department_id": branch.department_id, "message": "Branch created successfully"}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.put("/api/manager/branches/{branch_id}")
+def api_manager_update_branch(branch_id: int, data: BranchUpdate, current_user: User = Depends(require_manager), db: Session = Depends(get_db)):
+    try:
+        branch = update_branch(db, branch_id, data.name, data.code)
+        return {"id": branch.id, "name": branch.name, "code": branch.code, "department_id": branch.department_id, "message": "Branch updated successfully"}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.delete("/api/manager/branches/{branch_id}")
+def api_manager_delete_branch(branch_id: int, current_user: User = Depends(require_manager), db: Session = Depends(get_db)):
+    try:
+        return delete_branch(db, branch_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/api/manager/divisions", status_code=status.HTTP_201_CREATED)
+def api_manager_create_division(data: DivisionCreate, current_user: User = Depends(require_manager), db: Session = Depends(get_db)):
+    try:
+        div = create_division(db, data.branch_id, data.name)
+        return {"id": div.id, "name": div.name, "branch_id": div.branch_id, "message": "Division created successfully"}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.put("/api/manager/divisions/{div_id}")
+def api_manager_update_division(div_id: int, data: DivisionUpdate, current_user: User = Depends(require_manager), db: Session = Depends(get_db)):
+    try:
+        div = update_division(db, div_id, data.name)
+        return {"id": div.id, "name": div.name, "branch_id": div.branch_id, "message": "Division updated successfully"}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.delete("/api/manager/divisions/{div_id}")
+def api_manager_delete_division(div_id: int, current_user: User = Depends(require_manager), db: Session = Depends(get_db)):
+    try:
+        return delete_division(db, div_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.get("/api/manager/faculty-assignments")
+def api_manager_get_faculty_assignments(current_user: User = Depends(require_manager), db: Session = Depends(get_db)):
+    return get_faculty_assignment_list(db)
+
+@app.post("/api/manager/faculty-assignments", status_code=status.HTTP_201_CREATED)
+def api_manager_assign_faculty_divisions(data: FacultyAssignmentRequest, current_user: User = Depends(require_manager), db: Session = Depends(get_db)):
+    try:
+        assigned = assign_faculty_divisions(
+            db,
+            faculty_id=data.faculty_id,
+            department_id=data.department_id,
+            branch_id=data.branch_id,
+            division_ids=data.division_ids
+        )
+        return {
+            "message": f"Successfully assigned {len(assigned)} division(s) to faculty member.",
+            "count": len(assigned)
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.delete("/api/manager/faculty-assignments/{assignment_id}")
+def api_manager_remove_faculty_assignment(assignment_id: int, current_user: User = Depends(require_manager), db: Session = Depends(get_db)):
+    try:
+        return remove_faculty_assignment(db, assignment_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.delete("/api/manager/faculty/{faculty_id}/assignments")
+def api_manager_clear_faculty_assignments(faculty_id: int, current_user: User = Depends(require_manager), db: Session = Depends(get_db)):
+    return clear_faculty_assignments(db, faculty_id)
+
+@app.get("/api/faculty/my-assignments")
+def api_faculty_my_assignments(current_user: User = Depends(require_faculty), db: Session = Depends(get_db)):
+    return get_faculty_authorized_assignments(db, current_user.id)
+
+@app.patch("/api/manager/students/{user_id}/academic")
+def api_manager_assign_student_academic(user_id: int, data: StudentAcademicAssignRequest, current_user: User = Depends(require_manager), db: Session = Depends(get_db)):
+    try:
+        u = assign_student_academic_group(
+            db,
+            user_id=user_id,
+            department_id=data.department_id,
+            branch_id=data.branch_id,
+            division_id=data.division_id
+        )
+        return {
+            "id": u.id,
+            "username": u.username,
+            "department_id": u.department_id,
+            "department_name": u.department.name if u.department else None,
+            "branch_id": u.branch_id,
+            "branch_name": u.branch.name if u.branch else None,
+            "division_id": u.division_id,
+            "division_name": f"Division {u.division.name}" if u.division else None,
+            "message": f"Academic group updated for student '{u.username}'"
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+# ==========================================
+# Phase 22: Notification Management System
+# ==========================================
+from services.notifications import (
+    create_notification, get_notifications_for_user,
+    mark_notification_as_read, delete_notification
+)
+
+@app.get("/api/notifications")
+def api_get_notifications(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return get_notifications_for_user(db, current_user)
+
+@app.post("/api/notifications", status_code=status.HTTP_201_CREATED)
+async def api_create_notification(
+    title: str = Form(...),
+    description: str = Form(...),
+    department_id: Optional[str] = Form(None),
+    branch_id: Optional[str] = Form(None),
+    division_ids: Optional[str] = Form(None), # Comma separated e.g. "1,2" or JSON
+    expires_at: Optional[str] = Form(None), # ISO date or YYYY-MM-DD
+    file: Optional[UploadFile] = File(None),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    if current_user.role not in [UserRole.MANAGER, UserRole.FACULTY]:
+        raise HTTPException(status_code=403, detail="Only Managers and Faculty can publish notifications.")
+
+    try:
+        # Parse optional foreign keys
+        dept_id_parsed = int(department_id) if department_id and department_id.strip() and department_id.strip() != "null" else None
+        branch_id_parsed = int(branch_id) if branch_id and branch_id.strip() and branch_id.strip() != "null" else None
+
+        div_ids_parsed = []
+        if division_ids and division_ids.strip() and division_ids.strip() != "null":
+            import json
+            try:
+                raw = json.loads(division_ids)
+                if isinstance(raw, list):
+                    div_ids_parsed = [int(x) for x in raw]
+                elif isinstance(raw, int):
+                    div_ids_parsed = [raw]
+            except Exception:
+                div_ids_parsed = [int(x.strip()) for x in division_ids.split(",") if x.strip().isdigit()]
+
+        expires_dt = None
+        if expires_at and expires_at.strip():
+            from datetime import datetime as dt
+            clean_exp = expires_at.strip()
+            try:
+                expires_dt = dt.fromisoformat(clean_exp)
+            except Exception:
+                expires_dt = dt.strptime(clean_exp, "%Y-%m-%d")
+
+        attachment_url = None
+        attachment_name = None
+        attachment_type = None
+
+        if file and file.filename:
+            attachment_name = file.filename
+            ext = os.path.splitext(file.filename)[1].lower()
+            if ext in ['.jpg', '.jpeg', '.png', '.webp', '.gif']:
+                attachment_type = 'image'
+            elif ext == '.pdf':
+                attachment_type = 'pdf'
+            else:
+                attachment_type = 'document'
+
+            unique_filename = f"{uuid.uuid4().hex[:10]}_{file.filename.replace(' ', '_')}"
+            save_path = os.path.join("uploads", "notifications", unique_filename)
+            with open(save_path, "wb") as buffer:
+                shutil.copyfileobj(file.file, buffer)
+            attachment_url = f"/uploads/notifications/{unique_filename}"
+
+        notif = create_notification(
+            db=db,
+            author=current_user,
+            title=title,
+            description=description,
+            department_id=dept_id_parsed,
+            branch_id=branch_id_parsed,
+            division_ids=div_ids_parsed if div_ids_parsed else None,
+            expires_at=expires_dt,
+            attachment_url=attachment_url,
+            attachment_name=attachment_name,
+            attachment_type=attachment_type
+        )
+
+        return {
+            "id": notif.id,
+            "title": notif.title,
+            "message": f"Notification '{notif.title}' published successfully."
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/notifications/{notification_id}/read")
+def api_mark_notification_read(notification_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return mark_notification_as_read(db, notification_id, current_user.id)
+
+@app.delete("/api/notifications/{notification_id}")
+def api_delete_notification(notification_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    try:
+        return delete_notification(db, notification_id, current_user)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
 
 # Master Academic Timetable & Faculty Discovery Endpoints
 from datetime import datetime

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Menu, X, Map, Users, DoorOpen, CalendarDays, LayoutDashboard, LogOut, Sparkles } from 'lucide-react';
+import { Menu, X, Map, Users, DoorOpen, CalendarDays, LayoutDashboard, LogOut, Sparkles, Bell, Building2 } from 'lucide-react';
 
 export default function Layout({ children }) {
   const { user, logout } = useAuth();
@@ -18,6 +18,7 @@ export default function Layout({ children }) {
 
   const studentLinks = [
     { name: 'Dashboard', path: `${rolePrefix}`, icon: LayoutDashboard },
+    { name: 'Notifications', path: `${rolePrefix}/notifications`, icon: Bell },
     { name: 'Navigation', path: `${rolePrefix}/navigation`, icon: Map },
     { name: 'Find Faculty', path: `${rolePrefix}/faculty-search`, icon: Users },
     { name: 'Classrooms', path: `${rolePrefix}/classrooms`, icon: DoorOpen },
@@ -27,6 +28,7 @@ export default function Layout({ children }) {
 
   const facultyLinks = [
     { name: 'Dashboard', path: `${rolePrefix}`, icon: LayoutDashboard },
+    { name: 'Notifications', path: `${rolePrefix}/notifications`, icon: Bell },
     { name: 'Navigation', path: `${rolePrefix}/navigation`, icon: Map },
     { name: 'Find Faculty', path: `${rolePrefix}/faculty-search`, icon: Users },
     { name: 'Auditorium', path: `${rolePrefix}/auditorium`, icon: CalendarDays },
@@ -35,6 +37,8 @@ export default function Layout({ children }) {
 
   const managerLinks = [
     { name: 'Dashboard', path: `${rolePrefix}`, icon: LayoutDashboard },
+    { name: 'Academic Structure', path: `${rolePrefix}/academic-structure`, icon: Building2 },
+    { name: 'Notifications', path: `${rolePrefix}/notifications`, icon: Bell },
     { name: 'Map Editor', path: `${rolePrefix}/map-editor`, icon: Map },
     { name: 'User Roles', path: `${rolePrefix}/users`, icon: Users },
     { name: 'Manage Auditorium', path: `${rolePrefix}/auditorium`, icon: CalendarDays },

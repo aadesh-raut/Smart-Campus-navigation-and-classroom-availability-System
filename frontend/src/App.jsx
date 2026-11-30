@@ -11,6 +11,8 @@ import { AuditoriumSchedule } from './pages/AuditoriumSchedule';
 import { MapEditor } from './pages/MapEditor';
 import { UserRoles } from './pages/UserRoles';
 import { EventsPage } from './pages/EventsPage';
+import { AcademicStructure } from './pages/AcademicStructure';
+import { NotificationsPage } from './pages/NotificationsPage';
 import Layout from './components/Layout';
 import ErrorBoundary from './components/ErrorBoundary';
 
@@ -53,6 +55,11 @@ function App() {
                 <Layout><EventsPage mode="student" /></Layout>
               </ProtectedRoute>
             } />
+            <Route path="/student/notifications" element={
+              <ProtectedRoute allowedRoles={['STUDENT']}>
+                <Layout><NotificationsPage /></Layout>
+              </ProtectedRoute>
+            } />
             
             {/* Faculty Routes */}
             <Route path="/faculty" element={
@@ -80,11 +87,21 @@ function App() {
                 <Layout><EventsPage mode="faculty" /></Layout>
               </ProtectedRoute>
             } />
+            <Route path="/faculty/notifications" element={
+              <ProtectedRoute allowedRoles={['FACULTY']}>
+                <Layout><NotificationsPage /></Layout>
+              </ProtectedRoute>
+            } />
             
             {/* Manager Routes */}
             <Route path="/manager" element={
               <ProtectedRoute allowedRoles={['MANAGER']}>
                 <Layout><ManagerDashboard /></Layout>
+              </ProtectedRoute>
+            } />
+            <Route path="/manager/academic-structure" element={
+              <ProtectedRoute allowedRoles={['MANAGER']}>
+                <Layout><AcademicStructure /></Layout>
               </ProtectedRoute>
             } />
             <Route path="/manager/auditorium" element={
@@ -105,6 +122,11 @@ function App() {
             <Route path="/manager/events" element={
               <ProtectedRoute allowedRoles={['MANAGER']}>
                 <Layout><EventsPage mode="manager" /></Layout>
+              </ProtectedRoute>
+            } />
+            <Route path="/manager/notifications" element={
+              <ProtectedRoute allowedRoles={['MANAGER']}>
+                <Layout><NotificationsPage /></Layout>
               </ProtectedRoute>
             } />
 

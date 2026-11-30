@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { 
   Map as MapIcon, Users, DoorOpen, CalendarDays, MapPin, Sparkles, ChevronRight, Activity,
   Clock, BookOpen, Building, Plus, Trash2, Calendar, Navigation, CheckCircle2, AlertCircle,
-  Coffee, Sun
+  Coffee, Sun, Bell, Building2, Layers, GraduationCap, Check
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FacultyCalendar } from '../components/FacultyCalendar';
@@ -46,10 +46,26 @@ export function DashboardLayout({ title, children }) {
 export function StudentDashboard() {
   const { data, error, loading } = useProtectedData('/api/student/dashboard');
   const { user, token } = useAuth();
-  
+  const [notifications, setNotifications] = useState([]);
+  const [notifsLoading, setNotifsLoading] = useState(true);
+
+  useEffect(() => {
+    if (token) {
+      fetch('http://localhost:8000/api/notifications', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      })
+      .then(res => res.ok ? res.json() : [])
+      .then(data => setNotifications(data))
+      .catch(() => setNotifications([]))
+      .finally(() => setNotifsLoading(false));
+    }
+  }, [token]);
+
+  const unreadNotifs = notifications.filter(n => !n.is_read);
+
   return (
     <DashboardLayout>
-      <div className="max-w-6xl mx-auto space-y-8 animate-slide-up">
+      <div className="max-w-6xl mx-auto space-y-8 animate-slide-up pb-12">
         {/* Welcome Header */}
         <div className="relative overflow-hidden glass p-8 md:p-12 rounded-3xl border border-white/60 shadow-xl">
           <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-bl from-blue-400/20 to-purple-400/20 rounded-full blur-3xl -z-10"></div>
@@ -63,6 +79,20 @@ export function StudentDashboard() {
                 Welcome Back, <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">{user?.username}</span>
               </h1>
               <p className="text-slate-500 text-lg">Your gateway to the Smart Campus ecosystem.</p>
+
+              {/* Registered Academic Group Banner */}
+              <div className="mt-4 inline-flex items-center gap-2 px-3.5 py-1.5 bg-blue-50/80 border border-blue-200/80 rounded-xl text-xs font-extrabold text-blue-900 shadow-xs">
+                <GraduationCap size={15} className="text-blue-600" />
+                <span>Enrolled:</span>
+                <span className="text-indigo-700">
+                  {user?.department_name || 'CSE'} &gt; {user?.branch_name || 'AI & ML'} &gt; Div {user?.division_name || 'A'}
+                </span>
+                {unreadNotifs.length > 0 && (
+                  <span className="ml-2 px-2 py-0.5 bg-blue-600 text-white rounded-full text-[10px] font-black">
+                    {unreadNotifs.length} New Notices
+                  </span>
+                )}
+              </div>
             </div>
             
             <div className="hidden md:flex flex-col bg-white/80 p-5 rounded-2xl border border-white shadow-sm backdrop-blur-md">
@@ -91,7 +121,24 @@ export function StudentDashboard() {
             <h2 className="text-xl font-bold text-slate-800">Quick Actions</h2>
           </div>
           
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
+            {/* Notices Quick Action */}
+            <Link to="/student/notifications" className="glass p-6 rounded-3xl border border-white/60 hover:border-blue-300 hover:shadow-2xl hover:shadow-blue-500/10 transition-all duration-300 group relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 rounded-bl-full -z-10 group-hover:scale-110 transition-transform"></div>
+              <div className="w-14 h-14 bg-gradient-to-tr from-blue-100 to-indigo-50 rounded-2xl flex items-center justify-center text-blue-600 mb-6 group-hover:scale-110 group-hover:rotate-3 transition-transform shadow-sm border border-blue-100 relative">
+                <Bell size={28} />
+                {unreadNotifs.length > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-blue-600 text-white rounded-full text-[10px] font-black flex items-center justify-center shadow-sm">
+                    {unreadNotifs.length}
+                  </span>
+                )}
+              </div>
+              <h3 className="text-lg font-bold text-slate-800 mb-1 flex items-center justify-between">
+                Notices <ChevronRight size={18} className="text-slate-400 group-hover:text-blue-600 group-hover:translate-x-1 transition-all" />
+              </h3>
+              <p className="text-sm text-slate-500 font-medium">Department & division circulars.</p>
+            </Link>
+
             <Link to="/student/navigation" className="glass p-6 rounded-3xl border border-white/60 hover:border-blue-200 hover:shadow-2xl hover:shadow-blue-500/10 transition-all duration-300 group relative overflow-hidden">
               <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 rounded-bl-full -z-10 group-hover:scale-110 transition-transform"></div>
               <div className="w-14 h-14 bg-gradient-to-tr from-blue-100 to-blue-50 rounded-2xl flex items-center justify-center text-blue-600 mb-6 group-hover:scale-110 group-hover:rotate-3 transition-transform shadow-sm border border-blue-100">
@@ -144,10 +191,79 @@ export function StudentDashboard() {
               <h3 className="text-lg font-bold text-slate-800 mb-1 flex items-center justify-between">
                 Campus Events <ChevronRight size={18} className="text-slate-400 group-hover:text-purple-600 group-hover:translate-x-1 transition-all" />
               </h3>
-              <p className="text-sm text-slate-500 font-medium">Explore symposiums, hackathons & posters.</p>
+              <p className="text-sm text-slate-500 font-medium">Explore symposiums & hackathons.</p>
             </Link>
           </div>
         </div>
+
+        {/* Targeted Notices Preview Section */}
+        <div className="glass p-8 rounded-3xl border border-white/60 shadow-xl space-y-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
+                <Bell size={20} />
+              </div>
+              <div>
+                <h3 className="text-lg font-black text-slate-900">
+                  Targeted Academic Notices
+                </h3>
+                <p className="text-xs text-slate-500 font-medium">
+                  Filtered specifically for {user?.department_name || 'CSE'} &gt; {user?.branch_name || 'AI & ML'} &gt; Div {user?.division_name || 'A'}
+                </p>
+              </div>
+            </div>
+
+            <Link
+              to="/student/notifications"
+              className="px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5"
+            >
+              View All Notices <ChevronRight size={14} />
+            </Link>
+          </div>
+
+          {notifsLoading ? (
+            <div className="p-8 text-center text-slate-400 text-xs font-bold">Loading notices...</div>
+          ) : notifications.length === 0 ? (
+            <div className="p-8 text-center bg-slate-50 rounded-2xl border border-slate-100 text-slate-400 text-xs font-medium">
+              No active notifications for your academic group at this time.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {notifications.slice(0, 3).map((n) => (
+                <div 
+                  key={n.id}
+                  className={`p-5 rounded-2xl border transition-all ${
+                    !n.is_read 
+                      ? 'bg-blue-50/50 border-blue-200/90 shadow-sm' 
+                      : 'bg-white border-slate-200/70'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="px-2 py-0.5 bg-indigo-50 text-indigo-700 text-[10px] font-extrabold rounded-md border border-indigo-100">
+                      {n.target_summary}
+                    </span>
+                    {!n.is_read && (
+                      <span className="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
+                    )}
+                  </div>
+                  <h4 className="font-extrabold text-sm text-slate-900 line-clamp-1 mb-1">
+                    {n.title}
+                  </h4>
+                  <p className="text-xs text-slate-600 line-clamp-2 mb-3 font-medium">
+                    {n.description}
+                  </p>
+                  <div className="flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-100 pt-2 font-medium">
+                    <span>{n.author_name}</span>
+                    <span>{new Date(n.created_at).toLocaleDateString()}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Campus Events Box */}
+        <CampusEventsBox mode="student" token={token} />
       </div>
     </DashboardLayout>
   );
@@ -451,6 +567,12 @@ export function FacultyDashboard() {
                   className="px-5 py-3.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 font-extrabold text-slate-700 text-sm shadow-sm transition-all flex items-center gap-2"
                 >
                   <Users size={18} className="text-indigo-600" /> Find Faculty
+                </Link>
+                <Link
+                  to="/faculty/notifications"
+                  className="px-5 py-3.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 font-extrabold text-slate-700 text-sm shadow-sm transition-all flex items-center gap-2"
+                >
+                  <Bell size={18} className="text-blue-600" /> Notifications
                 </Link>
                 <Link
                   to="/faculty/navigation"
@@ -941,7 +1063,29 @@ export function ManagerDashboard() {
           <h1 className="text-3xl md:text-5xl font-extrabold text-slate-900 tracking-tight">Manager Dashboard</h1>
           <p className="text-slate-500 mt-3 text-lg font-medium">Global campus configuration and facility management.</p>
           
-          <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <Link to="/manager/academic-structure" className="glass p-8 rounded-3xl border border-white/60 hover:border-indigo-300 hover:shadow-2xl hover:shadow-indigo-500/10 transition-all duration-300 group relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 rounded-bl-full -z-10 group-hover:scale-110 transition-transform"></div>
+              <div className="w-12 h-12 bg-indigo-100 rounded-2xl flex items-center justify-center text-indigo-600 mb-4 group-hover:scale-110 transition-transform shadow-sm">
+                <Building2 size={24} />
+              </div>
+              <h3 className="font-extrabold text-slate-900 text-lg flex items-center justify-between">
+                Academic Structure <ChevronRight size={20} className="text-indigo-400 group-hover:text-indigo-600 group-hover:translate-x-1 transition-all" />
+              </h3>
+              <p className="text-sm text-slate-600 mt-2 font-medium">Depts, branches, divisions & faculty assignments</p>
+            </Link>
+
+            <Link to="/manager/notifications" className="glass p-8 rounded-3xl border border-white/60 hover:border-blue-300 hover:shadow-2xl hover:shadow-blue-500/10 transition-all duration-300 group relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 rounded-bl-full -z-10 group-hover:scale-110 transition-transform"></div>
+              <div className="w-12 h-12 bg-blue-100 rounded-2xl flex items-center justify-center text-blue-600 mb-4 group-hover:scale-110 transition-transform shadow-sm">
+                <Bell size={24} />
+              </div>
+              <h3 className="font-extrabold text-slate-900 text-lg flex items-center justify-between">
+                Notifications <ChevronRight size={20} className="text-blue-400 group-hover:text-blue-600 group-hover:translate-x-1 transition-all" />
+              </h3>
+              <p className="text-sm text-slate-600 mt-2 font-medium">Campus-wide announcements & division circulars</p>
+            </Link>
+
             <Link to="/manager/map-editor" className="glass p-8 rounded-3xl border border-white/60 hover:border-blue-300 hover:shadow-2xl hover:shadow-blue-500/10 transition-all duration-300 group relative overflow-hidden">
               <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 rounded-bl-full -z-10 group-hover:scale-110 transition-transform"></div>
               <div className="w-12 h-12 bg-blue-100 rounded-2xl flex items-center justify-center text-blue-600 mb-4 group-hover:scale-110 transition-transform shadow-sm">

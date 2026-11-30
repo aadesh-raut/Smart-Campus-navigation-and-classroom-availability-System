@@ -4,9 +4,10 @@ from sqlalchemy.orm import Session
 from database import engine, SessionLocal, Base
 import models
 from models import (
-    User, UserRole, Department, Location, Faculty, FacultyStatus, FacultyStatusEnum,
+    User, UserRole, Department, Branch, Division, FacultyAssignment,
+    Location, Faculty, FacultyStatus, FacultyStatusEnum,
     Edge, Classroom, TimetableSlot, DayOfWeek, TeachingType, AuditoriumSlot, AuditoriumStatusEnum,
-    CampusEvent
+    CampusEvent, Notification, NotificationTarget, NotificationReadStatus
 )
 from auth import get_password_hash
 
@@ -21,12 +22,43 @@ def seed_db():
     try:
         demo_password = get_password_hash("password123")
 
-        # 1. Departments
-        dept_cs = Department(name="Computer Engineering")
-        dept_it = Department(name="Information Technology")
-        dept_ai = Department(name="AI & Data Science")
-        dept_desh = Department(name="Engineering Sciences (DESH)")
+        # 1. Departments, Branches & Divisions
+        dept_cs = Department(name="Computer Engineering", code="CSE")
+        dept_it = Department(name="Information Technology", code="IT")
+        dept_ai = Department(name="AI & Data Science", code="AIDS")
+        dept_desh = Department(name="Engineering Sciences (DESH)", code="DESH")
         db.add_all([dept_cs, dept_it, dept_ai, dept_desh])
+        db.commit()
+
+        # Branches
+        branch_cs_aiml = Branch(name="Artificial Intelligence & Machine Learning", code="AI&ML", department_id=dept_cs.id)
+        branch_cs_ds = Branch(name="Data Science", code="DS", department_id=dept_cs.id)
+        branch_it_core = Branch(name="Information Technology", code="IT", department_id=dept_it.id)
+        branch_desh_core = Branch(name="First Year Core", code="FE", department_id=dept_desh.id)
+        db.add_all([branch_cs_aiml, branch_cs_ds, branch_it_core, branch_desh_core])
+        db.commit()
+
+        # Divisions
+        div_aiml_a = Division(name="A", branch_id=branch_cs_aiml.id)
+        div_aiml_b = Division(name="B", branch_id=branch_cs_aiml.id)
+        div_aiml_c = Division(name="C", branch_id=branch_cs_aiml.id)
+
+        div_ds_a = Division(name="A", branch_id=branch_cs_ds.id)
+        div_ds_b = Division(name="B", branch_id=branch_cs_ds.id)
+
+        div_it_a = Division(name="A", branch_id=branch_it_core.id)
+        div_it_b = Division(name="B", branch_id=branch_it_core.id)
+
+        div_fe_a = Division(name="A", branch_id=branch_desh_core.id)
+        div_fe_b = Division(name="B", branch_id=branch_desh_core.id)
+        div_fe_c = Division(name="C", branch_id=branch_desh_core.id)
+        div_fe_d = Division(name="D", branch_id=branch_desh_core.id)
+        db.add_all([
+            div_aiml_a, div_aiml_b, div_aiml_c,
+            div_ds_a, div_ds_b,
+            div_it_a, div_it_b,
+            div_fe_a, div_fe_b, div_fe_c, div_fe_d
+        ])
         db.commit()
 
         # 2. Locations (Campus Digital Twin Graph Nodes)
@@ -183,9 +215,40 @@ def seed_db():
         db.commit()
 
         # 4. Standard Demo Accounts
-        u_student = User(username="student1", email="student1@smartcampus.edu", password_hash=demo_password, role=UserRole.STUDENT)
-        u_manager = User(username="manager1", email="manager1@smartcampus.edu", password_hash=demo_password, role=UserRole.MANAGER)
-        db.add_all([u_student, u_manager])
+        u_student1 = User(
+            username="student1",
+            email="student1@smartcampus.edu",
+            password_hash=demo_password,
+            role=UserRole.STUDENT,
+            department_id=dept_cs.id,
+            branch_id=branch_cs_aiml.id,
+            division_id=div_aiml_a.id
+        )
+        u_student2 = User(
+            username="student2",
+            email="student2@smartcampus.edu",
+            password_hash=demo_password,
+            role=UserRole.STUDENT,
+            department_id=dept_cs.id,
+            branch_id=branch_cs_aiml.id,
+            division_id=div_aiml_b.id
+        )
+        u_student3 = User(
+            username="student3",
+            email="student3@smartcampus.edu",
+            password_hash=demo_password,
+            role=UserRole.STUDENT,
+            department_id=dept_it.id,
+            branch_id=branch_it_core.id,
+            division_id=div_it_a.id
+        )
+        u_manager = User(
+            username="manager1",
+            email="manager1@smartcampus.edu",
+            password_hash=demo_password,
+            role=UserRole.MANAGER
+        )
+        db.add_all([u_student1, u_student2, u_student3, u_manager])
         db.commit()
 
         # 5. Classrooms (Building + Floor + Room number: B F CC convention)
@@ -441,6 +504,22 @@ def seed_db():
 
         db.commit()
 
+        # Faculty Assignments (Manager-controlled)
+        # faculty_objs[0] is faculty1 (CSE - AI&ML: Div A and B)
+        # faculty_objs[1] is faculty2 (CSE - DS: Div A)
+        # faculty_objs[2] is faculty3 (IT - IT Core: Div A)
+        # faculty_objs[3] is faculty4 (DESH - FE: Div A and B)
+        assignments = [
+            FacultyAssignment(faculty_id=faculty_objs[0][0].id, department_id=dept_cs.id, branch_id=branch_cs_aiml.id, division_id=div_aiml_a.id),
+            FacultyAssignment(faculty_id=faculty_objs[0][0].id, department_id=dept_cs.id, branch_id=branch_cs_aiml.id, division_id=div_aiml_b.id),
+            FacultyAssignment(faculty_id=faculty_objs[1][0].id, department_id=dept_cs.id, branch_id=branch_cs_ds.id, division_id=div_ds_a.id),
+            FacultyAssignment(faculty_id=faculty_objs[2][0].id, department_id=dept_it.id, branch_id=branch_it_core.id, division_id=div_it_a.id),
+            FacultyAssignment(faculty_id=faculty_objs[3][0].id, department_id=dept_desh.id, branch_id=branch_desh_core.id, division_id=div_fe_a.id),
+            FacultyAssignment(faculty_id=faculty_objs[3][0].id, department_id=dept_desh.id, branch_id=branch_desh_core.id, division_id=div_fe_b.id),
+        ]
+        db.add_all(assignments)
+        db.commit()
+
         # 7. Timetable Slots
         # 5 Working Days: Monday to Friday (Days 0 to 4)
         # 4 Lectures per day per teacher with day-specific subjects and timings
@@ -540,7 +619,93 @@ def seed_db():
         db.add_all(demo_events)
         db.commit()
 
-        print(f"Database successfully seeded with {len(faculty_objs)} faculty members, {len(classrooms)} classrooms across 4 academic buildings, {len(all_locations)} map locations, {len(slots)} timetable sessions, {len(auditorium_slots)} auditorium bookings, and {len(demo_events)} campus events.")
+        # Seed Notifications
+        fac1_user = db.query(User).filter(User.username == "faculty1").first()
+        fac1_faculty = faculty_objs[0][0]
+
+        # Notification 1: Faculty 1 to CSE -> AI&ML -> Division A
+        n1 = Notification(
+            title="Mid-Term Project Submission Guidelines - AI & ML Div A",
+            description="Please submit your project proposals by Friday 5:00 PM. Review the rubrics and documentation guidelines thoroughly before submission.",
+            author_id=fac1_user.id,
+            author_role=UserRole.FACULTY,
+            priority="HIGH",
+            expires_at=datetime.now() + timedelta(days=14)
+        )
+        db.add(n1)
+        db.commit()
+        db.add(NotificationTarget(
+            notification_id=n1.id,
+            target_type="DIVISION",
+            department_id=dept_cs.id,
+            branch_id=branch_cs_aiml.id,
+            division_id=div_aiml_a.id
+        ))
+
+        # Notification 2: Faculty 1 to CSE -> AI&ML -> Divisions A & B
+        n2 = Notification(
+            title="Hands-on Machine Learning Workshop Registration",
+            description="Department is organizing an intensive PyTorch & Transformer Architecture workshop this Saturday. Limited seats available for Div A & B students.",
+            author_id=fac1_user.id,
+            author_role=UserRole.FACULTY,
+            priority="NORMAL",
+            expires_at=datetime.now() + timedelta(days=7)
+        )
+        db.add(n2)
+        db.commit()
+        db.add_all([
+            NotificationTarget(
+                notification_id=n2.id,
+                target_type="DIVISION",
+                department_id=dept_cs.id,
+                branch_id=branch_cs_aiml.id,
+                division_id=div_aiml_a.id
+            ),
+            NotificationTarget(
+                notification_id=n2.id,
+                target_type="DIVISION",
+                department_id=dept_cs.id,
+                branch_id=branch_cs_aiml.id,
+                division_id=div_aiml_b.id
+            )
+        ])
+
+        # Notification 3: Manager Campus-Wide Announcement
+        n3 = Notification(
+            title="Annual Sports & Cultural Festival 2026 - Registrations Open",
+            description="Registrations are now open across all departments for football, basketball, cricket, badminton, and stage performance teams.",
+            author_id=mgr_id,
+            author_role=UserRole.MANAGER,
+            priority="URGENT",
+            expires_at=datetime.now() + timedelta(days=30)
+        )
+        db.add(n3)
+        db.commit()
+        db.add(NotificationTarget(
+            notification_id=n3.id,
+            target_type="ALL"
+        ))
+
+        # Notification 4: Manager to entire CSE Department
+        n4 = Notification(
+            title="CSE Department Special Research Seminar & Guest Lecture",
+            description="All students in Computer Engineering (AI&ML and Data Science) are invited to the Sharad Arena for a guest talk on Generative Systems.",
+            author_id=mgr_id,
+            author_role=UserRole.MANAGER,
+            priority="NORMAL",
+            expires_at=datetime.now() + timedelta(days=10)
+        )
+        db.add(n4)
+        db.commit()
+        db.add(NotificationTarget(
+            notification_id=n4.id,
+            target_type="DEPARTMENT",
+            department_id=dept_cs.id
+        ))
+
+        db.commit()
+
+        print(f"Database successfully seeded with {len(faculty_objs)} faculty members, {len(classrooms)} classrooms across 4 academic buildings, {len(all_locations)} map locations, {len(slots)} timetable sessions, {len(auditorium_slots)} auditorium bookings, {len(demo_events)} campus events, and 4 sample targeted notifications.")
 
     except Exception as e:
         print(f"Error seeding database: {e}")

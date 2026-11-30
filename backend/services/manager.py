@@ -168,6 +168,9 @@ def create_user(
     role: UserRole,
     email: Optional[str] = None,
     full_name: Optional[str] = None,
+    department_id: Optional[int] = None,
+    branch_id: Optional[int] = None,
+    division_id: Optional[int] = None,
 ) -> User:
     clean_username = username.strip() if username else ""
     if len(clean_username) < 3:
@@ -192,6 +195,9 @@ def create_user(
         email=clean_email,
         password_hash=get_password_hash(password),
         role=role,
+        department_id=department_id,
+        branch_id=branch_id,
+        division_id=division_id,
     )
     db.add(user)
     db.flush()

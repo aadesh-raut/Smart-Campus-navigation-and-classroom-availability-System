@@ -1,5 +1,5 @@
 import enum
-from sqlalchemy import Column, Integer, String, Float, Boolean, ForeignKey, Enum, DateTime, Date, Time
+from sqlalchemy import Column, Integer, String, Text, Float, Boolean, ForeignKey, Enum, DateTime, Date, Time
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from database import Base
@@ -43,15 +43,48 @@ class User(Base):
     password_hash = Column(String, nullable=False)
     role = Column(Enum(UserRole), nullable=False)
 
+    # Academic group registration for students / users
+    department_id = Column(Integer, ForeignKey("departments.id"), nullable=True)
+    branch_id = Column(Integer, ForeignKey("branches.id"), nullable=True)
+    division_id = Column(Integer, ForeignKey("divisions.id"), nullable=True)
+
     faculty_profile = relationship("Faculty", back_populates="user", uselist=False)
+    department = relationship("Department", foreign_keys=[department_id])
+    branch = relationship("Branch", foreign_keys=[branch_id])
+    division = relationship("Division", foreign_keys=[division_id])
+    notifications_read = relationship("NotificationReadStatus", back_populates="user", cascade="all, delete-orphan")
 
 class Department(Base):
     __tablename__ = "departments"
 
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, unique=True, nullable=False)
+    code = Column(String, nullable=True)
 
+    branches = relationship("Branch", back_populates="department", cascade="all, delete-orphan")
     faculties = relationship("Faculty", back_populates="department")
+
+class Branch(Base):
+    __tablename__ = "branches"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, nullable=False)
+    code = Column(String, nullable=True)
+    department_id = Column(Integer, ForeignKey("departments.id", ondelete="CASCADE"), nullable=False)
+
+    department = relationship("Department", back_populates="branches")
+    divisions = relationship("Division", back_populates="branch", cascade="all, delete-orphan")
+    faculty_assignments = relationship("FacultyAssignment", back_populates="branch", cascade="all, delete-orphan")
+
+class Division(Base):
+    __tablename__ = "divisions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, nullable=False) # e.g., "A", "B", "C"
+    branch_id = Column(Integer, ForeignKey("branches.id", ondelete="CASCADE"), nullable=False)
+
+    branch = relationship("Branch", back_populates="divisions")
+    faculty_assignments = relationship("FacultyAssignment", back_populates="division", cascade="all, delete-orphan")
 
 class Location(Base):
     __tablename__ = "locations"
@@ -85,6 +118,22 @@ class Faculty(Base):
     department = relationship("Department", back_populates="faculties")
     status_records = relationship("FacultyStatus", back_populates="faculty")
     timetable_slots = relationship("TimetableSlot", back_populates="faculty")
+    assignments = relationship("FacultyAssignment", back_populates="faculty", cascade="all, delete-orphan")
+
+class FacultyAssignment(Base):
+    __tablename__ = "faculty_assignments"
+
+    id = Column(Integer, primary_key=True, index=True)
+    faculty_id = Column(Integer, ForeignKey("faculties.id", ondelete="CASCADE"), nullable=False)
+    department_id = Column(Integer, ForeignKey("departments.id", ondelete="CASCADE"), nullable=False)
+    branch_id = Column(Integer, ForeignKey("branches.id", ondelete="CASCADE"), nullable=False)
+    division_id = Column(Integer, ForeignKey("divisions.id", ondelete="CASCADE"), nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    faculty = relationship("Faculty", back_populates="assignments")
+    department = relationship("Department")
+    branch = relationship("Branch", back_populates="faculty_assignments")
+    division = relationship("Division", back_populates="faculty_assignments")
 
 class FacultyStatus(Base):
     __tablename__ = "faculty_statuses"
@@ -172,4 +221,50 @@ class CampusEvent(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     creator = relationship("User")
+
+class Notification(Base):
+    __tablename__ = "notifications"
+
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String, nullable=False)
+    description = Column(Text, nullable=False)
+    author_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    author_role = Column(Enum(UserRole), nullable=True)
+    priority = Column(String, default="NORMAL") # 'LOW', 'NORMAL', 'HIGH', 'URGENT'
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    expires_at = Column(DateTime(timezone=True), nullable=True)
+    attachment_url = Column(String, nullable=True)
+    attachment_name = Column(String, nullable=True)
+    attachment_type = Column(String, nullable=True) # 'pdf', 'image', 'document'
+
+    author = relationship("User")
+    targets = relationship("NotificationTarget", back_populates="notification", cascade="all, delete-orphan")
+    read_statuses = relationship("NotificationReadStatus", back_populates="notification", cascade="all, delete-orphan")
+
+class NotificationTarget(Base):
+    __tablename__ = "notification_targets"
+
+    id = Column(Integer, primary_key=True, index=True)
+    notification_id = Column(Integer, ForeignKey("notifications.id", ondelete="CASCADE"), nullable=False)
+    department_id = Column(Integer, ForeignKey("departments.id", ondelete="CASCADE"), nullable=True)
+    branch_id = Column(Integer, ForeignKey("branches.id", ondelete="CASCADE"), nullable=True)
+    division_id = Column(Integer, ForeignKey("divisions.id", ondelete="CASCADE"), nullable=True)
+    target_type = Column(String, default="DIVISION") # 'ALL', 'DEPARTMENT', 'BRANCH', 'DIVISION'
+
+    notification = relationship("Notification", back_populates="targets")
+    department = relationship("Department")
+    branch = relationship("Branch")
+    division = relationship("Division")
+
+class NotificationReadStatus(Base):
+    __tablename__ = "notification_read_statuses"
+
+    id = Column(Integer, primary_key=True, index=True)
+    notification_id = Column(Integer, ForeignKey("notifications.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    read_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    notification = relationship("Notification", back_populates="read_statuses")
+    user = relationship("User", back_populates="notifications_read")
+
 

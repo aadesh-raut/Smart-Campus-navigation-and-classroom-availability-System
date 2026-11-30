@@ -123,9 +123,11 @@ export function FacultySearch() {
   return (
     <div className="max-w-6xl mx-auto space-y-8 animate-slide-up pb-12">
       {/* Search Header Banner */}
-      <div className="glass p-8 md:p-12 rounded-3xl shadow-xl border border-white/60 relative overflow-hidden">
-        <div className="absolute top-0 left-0 w-80 h-80 bg-gradient-to-br from-indigo-500/10 to-blue-500/5 rounded-full blur-3xl -z-10"></div>
-        <div className="absolute bottom-0 right-0 w-96 h-96 bg-gradient-to-tl from-blue-500/10 to-emerald-500/5 rounded-full blur-3xl -z-10"></div>
+      <div className="glass p-8 md:p-12 rounded-3xl shadow-xl border border-white/60 relative z-30">
+        <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none -z-10">
+          <div className="absolute top-0 left-0 w-80 h-80 bg-gradient-to-br from-indigo-500/10 to-blue-500/5 rounded-full blur-3xl"></div>
+          <div className="absolute bottom-0 right-0 w-96 h-96 bg-gradient-to-tl from-blue-500/10 to-emerald-500/5 rounded-full blur-3xl"></div>
+        </div>
         
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-indigo-500/10 rounded-full text-indigo-700 text-xs font-extrabold tracking-wider uppercase mb-4 border border-indigo-500/20 shadow-sm">
           <Sparkles size={14} /> Faculty Academic Discovery & Locator

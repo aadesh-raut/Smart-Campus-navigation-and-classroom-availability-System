@@ -165,71 +165,76 @@ export function AuditoriumManager() {
             <h2 className="text-xl font-extrabold mb-6 text-slate-900 flex items-center gap-2">
               <Plus className="text-blue-600 bg-blue-100 rounded-lg p-1" size={28}/> Add Booking
             </h2>
-            <form onSubmit={handleAddBooking} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-7 gap-6 items-end">
-              <div>
-                <label className="block text-xs font-extrabold text-slate-500 mb-2 uppercase tracking-wider">Start (08:00)</label>
-                <div className="relative">
-                  <Clock size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <form onSubmit={handleAddBooking} className="space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-5 items-end">
+                <div className="md:col-span-3">
+                  <label className="block text-xs font-extrabold text-slate-500 mb-2 uppercase tracking-wider">Start (08:00)</label>
+                  <div className="relative">
+                    <Clock size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input 
+                      type="time" 
+                      required
+                      className="w-full pl-10 pr-3 py-3 bg-white/70 border border-slate-200/80 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500/50 outline-none shadow-sm font-bold text-slate-700"
+                      value={startTime}
+                      onChange={(e) => setStartTime(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="md:col-span-3">
+                  <label className="block text-xs font-extrabold text-slate-500 mb-2 uppercase tracking-wider">End (18:00)</label>
+                  <div className="relative">
+                    <Clock size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input 
+                      type="time" 
+                      required
+                      className="w-full pl-10 pr-3 py-3 bg-white/70 border border-slate-200/80 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500/50 outline-none shadow-sm font-bold text-slate-700"
+                      value={endTime}
+                      onChange={(e) => setEndTime(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="md:col-span-4">
+                  <label className="block text-xs font-extrabold text-slate-500 mb-2 uppercase tracking-wider">Event Name</label>
                   <input 
-                    type="time" 
+                    type="text" 
+                    placeholder="Event Name (Required)"
                     required
-                    className="w-full pl-10 pr-3 py-3 bg-white/70 border border-slate-200/80 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500/50 outline-none shadow-sm font-bold text-slate-700"
-                    value={startTime}
-                    onChange={(e) => setStartTime(e.target.value)}
+                    className="w-full p-3 bg-white/70 border border-slate-200/80 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500/50 outline-none shadow-sm font-bold text-slate-700 placeholder-slate-400"
+                    value={eventName}
+                    onChange={(e) => setEventName(e.target.value)}
                   />
                 </div>
-              </div>
-              <div>
-                <label className="block text-xs font-extrabold text-slate-500 mb-2 uppercase tracking-wider">End (18:00)</label>
-                <div className="relative">
-                  <Clock size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input 
-                    type="time" 
-                    required
-                    className="w-full pl-10 pr-3 py-3 bg-white/70 border border-slate-200/80 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500/50 outline-none shadow-sm font-bold text-slate-700"
-                    value={endTime}
-                    onChange={(e) => setEndTime(e.target.value)}
-                  />
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-extrabold text-slate-500 mb-2 uppercase tracking-wider">Status</label>
+                  <select 
+                    className="w-full p-3 bg-white/70 border border-slate-200/80 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500/50 outline-none shadow-sm font-bold text-slate-700"
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value)}
+                  >
+                    <option value="BOOKED">BOOKED</option>
+                    <option value="UNAVAILABLE">UNAVAILABLE</option>
+                  </select>
                 </div>
               </div>
-              <div className="md:col-span-2">
-                <label className="block text-xs font-extrabold text-slate-500 mb-2 uppercase tracking-wider">Event Name</label>
-                <input 
-                  type="text" 
-                  placeholder="Event Name (Required)"
-                  required
-                  className="w-full p-3 bg-white/70 border border-slate-200/80 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500/50 outline-none shadow-sm font-bold text-slate-700 placeholder-slate-400"
-                  value={eventName}
-                  onChange={(e) => setEventName(e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-extrabold text-slate-500 mb-2 uppercase tracking-wider">Status</label>
-                <select 
-                  className="w-full p-3 bg-white/70 border border-slate-200/80 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500/50 outline-none shadow-sm font-bold text-slate-700"
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value)}
+
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-end">
+                <div className="md:col-span-10">
+                  <label className="block text-xs font-extrabold text-slate-500 mb-2 uppercase tracking-wider">Event Description</label>
+                  <textarea 
+                    rows={2}
+                    placeholder="Event description (Optional)"
+                    className="w-full p-3 bg-white/70 border border-slate-200/80 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500/50 outline-none shadow-sm font-semibold text-slate-700 placeholder-slate-400 resize-y"
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                  />
+                </div>
+                <button 
+                  type="submit" 
+                  className="w-full md:col-span-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-extrabold py-3.5 px-4 rounded-xl transition-all shadow-lg shadow-blue-500/30 transform hover:-translate-y-0.5"
                 >
-                  <option value="BOOKED">BOOKED</option>
-                  <option value="UNAVAILABLE">UNAVAILABLE</option>
-                </select>
+                  ADD
+                </button>
               </div>
-              <div className="md:col-span-1">
-                <label className="block text-xs font-extrabold text-slate-500 mb-2 uppercase tracking-wider">Event Note</label>
-                <input 
-                  type="text" 
-                  placeholder="Optional"
-                  className="w-full p-3 bg-white/70 border border-slate-200/80 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500/50 outline-none shadow-sm font-semibold text-slate-700 placeholder-slate-400"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                />
-              </div>
-              <button 
-                type="submit" 
-                className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-extrabold py-3.5 px-4 rounded-xl transition-all shadow-lg shadow-blue-500/30 transform hover:-translate-y-0.5"
-              >
-                ADD
-              </button>
             </form>
           </div>
         )}

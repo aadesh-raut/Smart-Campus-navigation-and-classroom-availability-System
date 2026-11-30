@@ -1,0 +1,102 @@
+[
+    {
+        "id": 1,
+        "source_id": 1,
+        "destination_id": 2,
+        "distance": 200,
+        "distance_type": "approximate",
+        "data_quality": "derived",
+        "source": "Geometric Extrapolation",
+        "verification_status": "DERIVED"
+    },
+    {
+        "id": 2,
+        "source_id": 1,
+        "destination_id": 5,
+        "distance": 250,
+        "distance_type": "approximate",
+        "data_quality": "derived",
+        "source": "Geometric Extrapolation",
+        "verification_status": "DERIVED"
+    },
+    {
+        "id": 3,
+        "source_id": 2,
+        "destination_id": 3,
+        "distance": 150,
+        "distance_type": "approximate",
+        "data_quality": "derived",
+        "source": "Geometric Extrapolation",
+        "verification_status": "DERIVED"
+    },
+    {
+        "id": 4,
+        "source_id": 3,
+        "destination_id": 4,
+        "distance": 150,
+        "distance_type": "approximate",
+        "data_quality": "derived",
+        "source": "Geometric Extrapolation",
+        "verification_status": "DERIVED"
+    },
+    {
+        "id": 5,
+        "source_id": 2,
+        "destination_id": 6,
+        "distance": 206,
+        "distance_type": "approximate",
+        "data_quality": "derived",
+        "source": "Geometric Extrapolation",
+        "verification_status": "DERIVED"
+    },
+    {
+        "id": 6,
+        "source_id": 3,
+        "destination_id": 7,
+        "distance": 223,
+        "distance_type": "approximate",
+        "data_quality": "derived",
+        "source": "Geometric Extrapolation",
+        "verification_status": "DERIVED"
+    },
+    {
+        "id": 7,
+        "source_id": 6,
+        "destination_id": 8,
+        "distance": 206,
+        "distance_type": "approximate",
+        "data_quality": "derived",
+        "source": "Geometric Extrapolation",
+        "verification_status": "DERIVED"
+    },
+    {
+        "id": 8,
+        "source_id": 7,
+        "destination_id": 8,
+        "distance": 206,
+        "distance_type": "approximate",
+        "data_quality": "derived",
+        "source": "Geometric Extrapolation",
+        "verification_status": "DERIVED"
+    },
+    {
+        "id": 9,
+        "source_id": 8,
+        "destination_id": 9,
+        "distance": 200,
+        "distance_type": "approximate",
+        "data_quality": "derived",
+        "source": "Geometric Extrapolation",
+        "verification_status": "DERIVED"
+    },
+    {
+        "id": 10,
+        "source_id": 5,
+        "destination_id": 8,
+        "distance": 427,
+        "distance_type": "approximate",
+        "data_quality": "derived",
+        "source": "Geometric Extrapolation",
+        "verification_status": "DERIVED"
+    }
+]

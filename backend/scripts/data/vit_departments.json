@@ -1,0 +1,22 @@
+[
+    {
+        "id": 1,
+        "name": "Artificial Intelligence & Data Science",
+        "location_id": 2
+    },
+    {
+        "id": 2,
+        "name": "Computer Engineering",
+        "location_id": 2
+    },
+    {
+        "id": 3,
+        "name": "Mechanical Engineering",
+        "location_id": 3
+    },
+    {
+        "id": 4,
+        "name": "First Year Department",
+        "location_id": 5
+    }
+]

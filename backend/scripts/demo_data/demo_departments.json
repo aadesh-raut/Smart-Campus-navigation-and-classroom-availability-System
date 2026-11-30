@@ -1,0 +1,17 @@
+[
+    {
+        "id": 1,
+        "name": "Computer Science",
+        "building_id": 7
+    },
+    {
+        "id": 2,
+        "name": "Robotics",
+        "building_id": 9
+    },
+    {
+        "id": 3,
+        "name": "Mechanical",
+        "building_id": 8
+    }
+]

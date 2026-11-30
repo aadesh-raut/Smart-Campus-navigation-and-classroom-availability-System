@@ -1,0 +1,8 @@
+[
+    { "id": 1, "room_number": "CS-101", "location_id": 7, "capacity": 60, "is_lab": false },
+    { "id": 2, "room_number": "CS-102", "location_id": 7, "capacity": 60, "is_lab": false },
+    { "id": 3, "room_number": "CS-Lab1", "location_id": 7, "capacity": 30, "is_lab": true },
+    { "id": 4, "room_number": "RB-201", "location_id": 9, "capacity": 40, "is_lab": true },
+    { "id": 5, "room_number": "ME-301", "location_id": 8, "capacity": 60, "is_lab": false },
+    { "id": 6, "room_number": "ME-Lab1", "location_id": 8, "capacity": 30, "is_lab": true }
+]

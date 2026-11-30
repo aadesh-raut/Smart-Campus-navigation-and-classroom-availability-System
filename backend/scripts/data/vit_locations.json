@@ -1,0 +1,101 @@
+[
+    {
+        "id": 1,
+        "name": "Main Gate",
+        "location_type": "ENTRANCE",
+        "x_coordinate": 500,
+        "y_coordinate": 100,
+        "coordinate_type": "schematic",
+        "data_quality": "verified",
+        "source": "Google Maps / OSM",
+        "verification_status": "VERIFIED"
+    },
+    {
+        "id": 2,
+        "name": "Building 2",
+        "location_type": "ACADEMIC",
+        "x_coordinate": 500,
+        "y_coordinate": 300,
+        "coordinate_type": "schematic",
+        "data_quality": "verified",
+        "source": "VIT Official Website",
+        "verification_status": "VERIFIED"
+    },
+    {
+        "id": 3,
+        "name": "Building 3",
+        "location_type": "ACADEMIC",
+        "x_coordinate": 650,
+        "y_coordinate": 300,
+        "coordinate_type": "schematic",
+        "data_quality": "verified",
+        "source": "VIT Official Website",
+        "verification_status": "VERIFIED"
+    },
+    {
+        "id": 4,
+        "name": "Building 4",
+        "location_type": "ACADEMIC",
+        "x_coordinate": 800,
+        "y_coordinate": 300,
+        "coordinate_type": "schematic",
+        "data_quality": "verified",
+        "source": "VIT Official Website",
+        "verification_status": "VERIFIED"
+    },
+    {
+        "id": 5,
+        "name": "DES Building",
+        "location_type": "ACADEMIC",
+        "x_coordinate": 350,
+        "y_coordinate": 300,
+        "coordinate_type": "schematic",
+        "data_quality": "verified",
+        "source": "VIT Official Website",
+        "verification_status": "VERIFIED"
+    },
+    {
+        "id": 6,
+        "name": "Bajrangdas Lohiya Central Library",
+        "location_type": "FACILITY",
+        "x_coordinate": 450,
+        "y_coordinate": 500,
+        "coordinate_type": "schematic",
+        "data_quality": "verified",
+        "source": "VIT Official Website",
+        "verification_status": "VERIFIED"
+    },
+    {
+        "id": 7,
+        "name": "Auditorium",
+        "location_type": "FACILITY",
+        "x_coordinate": 550,
+        "y_coordinate": 500,
+        "coordinate_type": "schematic",
+        "data_quality": "verified",
+        "source": "VIT Official Website",
+        "verification_status": "VERIFIED"
+    },
+    {
+        "id": 8,
+        "name": "Main Canteen",
+        "location_type": "FACILITY",
+        "x_coordinate": 500,
+        "y_coordinate": 700,
+        "coordinate_type": "schematic",
+        "data_quality": "verified",
+        "source": "VIT Official Website",
+        "verification_status": "VERIFIED"
+    },
+    {
+        "id": 9,
+        "name": "College Ground",
+        "location_type": "FACILITY",
+        "x_coordinate": 500,
+        "y_coordinate": 900,
+        "coordinate_type": "schematic",
+        "data_quality": "verified",
+        "source": "Google Maps / OSM",
+        "verification_status": "VERIFIED"
+    }
+]

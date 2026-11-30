@@ -1,0 +1,112 @@
+[
+    {
+        "id": 1,
+        "name": "Main Gate",
+        "location_type": "ENTRANCE",
+        "x_coordinate": 500,
+        "y_coordinate": 900,
+        "coordinate_type": "schematic",
+        "data_quality": "DEMO",
+        "source": "SEMANTIC DEMO",
+        "verification_status": "DEMO"
+    },
+    {
+        "id": 2,
+        "name": "Admin Block",
+        "location_type": "FACILITY",
+        "x_coordinate": 500,
+        "y_coordinate": 750,
+        "coordinate_type": "schematic",
+        "data_quality": "DEMO",
+        "source": "SEMANTIC DEMO",
+        "verification_status": "DEMO"
+    },
+    {
+        "id": 3,
+        "name": "Student Center",
+        "location_type": "FACILITY",
+        "x_coordinate": 350,
+        "y_coordinate": 750,
+        "coordinate_type": "schematic",
+        "data_quality": "DEMO",
+        "source": "SEMANTIC DEMO",
+        "verification_status": "DEMO"
+    },
+    {
+        "id": 4,
+        "name": "Main Canteen",
+        "location_type": "FACILITY",
+        "x_coordinate": 350,
+        "y_coordinate": 600,
+        "coordinate_type": "schematic",
+        "data_quality": "DEMO",
+        "source": "SEMANTIC DEMO",
+        "verification_status": "DEMO"
+    },
+    {
+        "id": 5,
+        "name": "Auditorium",
+        "location_type": "FACILITY",
+        "x_coordinate": 650,
+        "y_coordinate": 600,
+        "coordinate_type": "schematic",
+        "data_quality": "DEMO",
+        "source": "SEMANTIC DEMO",
+        "verification_status": "DEMO"
+    },
+    {
+        "id": 6,
+        "name": "Sports Ground",
+        "location_type": "FACILITY",
+        "x_coordinate": 800,
+        "y_coordinate": 600,
+        "coordinate_type": "schematic",
+        "data_quality": "DEMO",
+        "source": "SEMANTIC DEMO",
+        "verification_status": "DEMO"
+    },
+    {
+        "id": 7,
+        "name": "Academic Block A",
+        "location_type": "ACADEMIC",
+        "x_coordinate": 500,
+        "y_coordinate": 450,
+        "coordinate_type": "schematic",
+        "data_quality": "DEMO",
+        "source": "SEMANTIC DEMO",
+        "verification_status": "DEMO"
+    },
+    {
+        "id": 8,
+        "name": "Academic Block B",
+        "location_type": "ACADEMIC",
+        "x_coordinate": 650,
+        "y_coordinate": 450,
+        "coordinate_type": "schematic",
+        "data_quality": "DEMO",
+        "source": "SEMANTIC DEMO",
+        "verification_status": "DEMO"
+    },
+    {
+        "id": 9,
+        "name": "Innovation Lab",
+        "location_type": "ACADEMIC",
+        "x_coordinate": 800,
+        "y_coordinate": 450,
+        "coordinate_type": "schematic",
+        "data_quality": "DEMO",
+        "source": "SEMANTIC DEMO",
+        "verification_status": "DEMO"
+    },
+    {
+        "id": 10,
+        "name": "Central Library",
+        "location_type": "FACILITY",
+        "x_coordinate": 500,
+        "y_coordinate": 200,
+        "coordinate_type": "schematic",
+        "data_quality": "DEMO",
+        "source": "SEMANTIC DEMO",
+        "verification_status": "DEMO"
+    }
+]

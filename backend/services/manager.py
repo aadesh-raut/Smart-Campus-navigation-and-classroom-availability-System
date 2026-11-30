@@ -1,6 +1,8 @@
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
-from models import Location, Edge, User, UserRole
+from sqlalchemy import func
+from models import Location, Edge, User, UserRole, Faculty, FacultyStatus, FacultyStatusEnum, Department
+from auth import get_password_hash
 from typing import List, Optional
 
 def create_location(db: Session, name: str, location_type: str, x: float, y: float, 
@@ -126,8 +128,81 @@ def delete_edge(db: Session, edge_id: int) -> dict:
     db.commit()
     return {"message": "Edge deleted successfully"}
 
+def _ensure_faculty_profile(db: Session, user: User, full_name: Optional[str] = None) -> None:
+    """Create a default Faculty profile and status record when a user has the FACULTY role."""
+    existing_faculty = db.query(Faculty).filter(Faculty.user_id == user.id).first()
+    if existing_faculty:
+        return
+
+    dept = db.query(Department).first()
+    if not dept:
+        dept = Department(name="General")
+        db.add(dept)
+        db.flush()
+
+    faculty = Faculty(
+        user_id=user.id,
+        name=(full_name.strip() if full_name and full_name.strip() else user.username),
+        email=user.email,
+        department_id=dept.id,
+        data_source="MANUAL",
+    )
+    db.add(faculty)
+    db.flush()
+
+    status_record = FacultyStatus(
+        faculty_id=faculty.id,
+        status=FacultyStatusEnum.FREE,
+    )
+    db.add(status_record)
+
+
 def get_all_users(db: Session) -> List[User]:
-    return db.query(User).all()
+    return db.query(User).order_by(User.id.asc()).all()
+
+
+def create_user(
+    db: Session,
+    username: str,
+    password: str,
+    role: UserRole,
+    email: Optional[str] = None,
+    full_name: Optional[str] = None,
+) -> User:
+    clean_username = username.strip() if username else ""
+    if len(clean_username) < 3:
+        raise ValueError("Username must be at least 3 characters.")
+
+    if not password or len(password) < 4:
+        raise ValueError("Password must be at least 4 characters.")
+
+    clean_email = email.strip() if email and email.strip() else None
+
+    existing_username = db.query(User).filter(func.lower(User.username) == clean_username.lower()).first()
+    if existing_username:
+        raise ValueError(f"Username '{clean_username}' is already taken.")
+
+    if clean_email:
+        existing_email = db.query(User).filter(func.lower(User.email) == clean_email.lower()).first()
+        if existing_email:
+            raise ValueError(f"Email '{clean_email}' is already registered.")
+
+    user = User(
+        username=clean_username,
+        email=clean_email,
+        password_hash=get_password_hash(password),
+        role=role,
+    )
+    db.add(user)
+    db.flush()
+
+    if role == UserRole.FACULTY:
+        _ensure_faculty_profile(db, user, full_name=full_name)
+
+    db.commit()
+    db.refresh(user)
+    return user
+
 
 def update_user_role(db: Session, target_user_id: int, new_role: UserRole, current_user_id: int) -> User:
     target_user = db.query(User).filter(User.id == target_user_id).first()
@@ -144,6 +219,32 @@ def update_user_role(db: Session, target_user_id: int, new_role: UserRole, curre
             raise ValueError("Cannot demote the last manager in the system.")
             
     target_user.role = new_role
+    if new_role == UserRole.FACULTY:
+        _ensure_faculty_profile(db, target_user)
+
     db.commit()
     db.refresh(target_user)
     return target_user
+
+
+def delete_user(db: Session, target_user_id: int, current_user_id: int) -> dict:
+    target_user = db.query(User).filter(User.id == target_user_id).first()
+    if not target_user:
+        raise ValueError(f"User {target_user_id} not found.")
+
+    if target_user.id == current_user_id:
+        raise ValueError("You cannot delete your own account.")
+
+    if target_user.role == UserRole.MANAGER:
+        manager_count = db.query(User).filter(User.role == UserRole.MANAGER).count()
+        if manager_count <= 1:
+            raise ValueError("Cannot delete the last manager in the system.")
+
+    faculty = db.query(Faculty).filter(Faculty.user_id == target_user.id).first()
+    if faculty:
+        db.query(FacultyStatus).filter(FacultyStatus.faculty_id == faculty.id).delete()
+        db.delete(faculty)
+
+    db.delete(target_user)
+    db.commit()
+    return {"message": f"User '{target_user.username}' deleted successfully"}

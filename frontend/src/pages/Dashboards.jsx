@@ -9,6 +9,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { FacultyCalendar } from '../components/FacultyCalendar';
 import { CreateTimetableModal } from '../components/CreateTimetableModal';
 import { FacultyScheduleModal } from '../components/FacultyScheduleModal';
+import { CampusEventsBox } from '../components/CampusEventsBox';
 
 function useProtectedData(endpoint) {
   const [data, setData] = useState(null);
@@ -44,7 +45,7 @@ export function DashboardLayout({ title, children }) {
 
 export function StudentDashboard() {
   const { data, error, loading } = useProtectedData('/api/student/dashboard');
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   
   return (
     <DashboardLayout>
@@ -90,7 +91,7 @@ export function StudentDashboard() {
             <h2 className="text-xl font-bold text-slate-800">Quick Actions</h2>
           </div>
           
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
             <Link to="/student/navigation" className="glass p-6 rounded-3xl border border-white/60 hover:border-blue-200 hover:shadow-2xl hover:shadow-blue-500/10 transition-all duration-300 group relative overflow-hidden">
               <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 rounded-bl-full -z-10 group-hover:scale-110 transition-transform"></div>
               <div className="w-14 h-14 bg-gradient-to-tr from-blue-100 to-blue-50 rounded-2xl flex items-center justify-center text-blue-600 mb-6 group-hover:scale-110 group-hover:rotate-3 transition-transform shadow-sm border border-blue-100">
@@ -133,6 +134,17 @@ export function StudentDashboard() {
                 Auditorium <ChevronRight size={18} className="text-slate-400 group-hover:text-orange-600 group-hover:translate-x-1 transition-all" />
               </h3>
               <p className="text-sm text-slate-500 font-medium">Check upcoming events and schedules.</p>
+            </Link>
+
+            <Link to="/student/events" className="glass p-6 rounded-3xl border border-white/60 hover:border-purple-200 hover:shadow-2xl hover:shadow-purple-500/10 transition-all duration-300 group relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/5 rounded-bl-full -z-10 group-hover:scale-110 transition-transform"></div>
+              <div className="w-14 h-14 bg-gradient-to-tr from-purple-100 to-purple-50 rounded-2xl flex items-center justify-center text-purple-600 mb-6 group-hover:scale-110 group-hover:rotate-3 transition-transform shadow-sm border border-purple-100">
+                <Sparkles size={28} />
+              </div>
+              <h3 className="text-lg font-bold text-slate-800 mb-1 flex items-center justify-between">
+                Campus Events <ChevronRight size={18} className="text-slate-400 group-hover:text-purple-600 group-hover:translate-x-1 transition-all" />
+              </h3>
+              <p className="text-sm text-slate-500 font-medium">Explore symposiums, hackathons & posters.</p>
             </Link>
           </div>
         </div>
@@ -445,6 +457,12 @@ export function FacultyDashboard() {
                   className="px-5 py-3.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 font-extrabold text-slate-700 text-sm shadow-sm transition-all flex items-center gap-2"
                 >
                   <Navigation size={18} className="text-blue-600" /> Navigation
+                </Link>
+                <Link
+                  to="/faculty/events"
+                  className="px-5 py-3.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 font-extrabold text-slate-700 text-sm shadow-sm transition-all flex items-center gap-2"
+                >
+                  <Sparkles size={18} className="text-purple-600" /> Campus Events
                 </Link>
               </div>
             </div>
@@ -908,6 +926,8 @@ export function FacultyDashboard() {
 }
 
 export function ManagerDashboard() {
+  const { token } = useAuth();
+
   return (
     <DashboardLayout>
       <div className="max-w-6xl mx-auto space-y-8 animate-slide-up">
@@ -921,7 +941,7 @@ export function ManagerDashboard() {
           <h1 className="text-3xl md:text-5xl font-extrabold text-slate-900 tracking-tight">Manager Dashboard</h1>
           <p className="text-slate-500 mt-3 text-lg font-medium">Global campus configuration and facility management.</p>
           
-          <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+          <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             <Link to="/manager/map-editor" className="glass p-8 rounded-3xl border border-white/60 hover:border-blue-300 hover:shadow-2xl hover:shadow-blue-500/10 transition-all duration-300 group relative overflow-hidden">
               <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 rounded-bl-full -z-10 group-hover:scale-110 transition-transform"></div>
               <div className="w-12 h-12 bg-blue-100 rounded-2xl flex items-center justify-center text-blue-600 mb-4 group-hover:scale-110 transition-transform shadow-sm">
@@ -953,6 +973,17 @@ export function ManagerDashboard() {
                 Auditorium <ChevronRight size={20} className="text-orange-400 group-hover:text-orange-600 group-hover:translate-x-1 transition-all" />
               </h3>
               <p className="text-sm text-slate-600 mt-2 font-medium">Manage schedules and events</p>
+            </Link>
+
+            <Link to="/manager/events" className="glass p-8 rounded-3xl border border-white/60 hover:border-emerald-300 hover:shadow-2xl hover:shadow-emerald-500/10 transition-all duration-300 group relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 rounded-bl-full -z-10 group-hover:scale-110 transition-transform"></div>
+              <div className="w-12 h-12 bg-emerald-100 rounded-2xl flex items-center justify-center text-emerald-600 mb-4 group-hover:scale-110 transition-transform shadow-sm">
+                <Sparkles size={24} />
+              </div>
+              <h3 className="font-extrabold text-slate-900 text-lg flex items-center justify-between">
+                Campus Events <ChevronRight size={20} className="text-emerald-400 group-hover:text-emerald-600 group-hover:translate-x-1 transition-all" />
+              </h3>
+              <p className="text-sm text-slate-600 mt-2 font-medium">Add & manage events and posters</p>
             </Link>
           </div>
         </div>

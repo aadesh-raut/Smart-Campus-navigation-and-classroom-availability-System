@@ -22,6 +22,7 @@ export default function Layout({ children }) {
     { name: 'Find Faculty', path: `${rolePrefix}/faculty-search`, icon: Users },
     { name: 'Classrooms', path: `${rolePrefix}/classrooms`, icon: DoorOpen },
     { name: 'Auditorium', path: `${rolePrefix}/auditorium`, icon: CalendarDays },
+    { name: 'Campus Events', path: `${rolePrefix}/events`, icon: Sparkles },
   ];
 
   const facultyLinks = [
@@ -29,11 +30,15 @@ export default function Layout({ children }) {
     { name: 'Navigation', path: `${rolePrefix}/navigation`, icon: Map },
     { name: 'Find Faculty', path: `${rolePrefix}/faculty-search`, icon: Users },
     { name: 'Auditorium', path: `${rolePrefix}/auditorium`, icon: CalendarDays },
+    { name: 'Campus Events', path: `${rolePrefix}/events`, icon: Sparkles },
   ];
 
   const managerLinks = [
     { name: 'Dashboard', path: `${rolePrefix}`, icon: LayoutDashboard },
+    { name: 'Map Editor', path: `${rolePrefix}/map-editor`, icon: Map },
+    { name: 'User Roles', path: `${rolePrefix}/users`, icon: Users },
     { name: 'Manage Auditorium', path: `${rolePrefix}/auditorium`, icon: CalendarDays },
+    { name: 'Campus Events', path: `${rolePrefix}/events`, icon: Sparkles },
   ];
 
   let links = [];

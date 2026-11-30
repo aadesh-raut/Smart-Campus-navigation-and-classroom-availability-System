@@ -155,3 +155,21 @@ class AuditoriumSlot(Base):
     event_name = Column(String, nullable=True)
     data_source = Column(String, default="DEMO")
     note = Column(String, nullable=True)
+
+class CampusEvent(Base):
+    __tablename__ = "campus_events"
+
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String, nullable=False)
+    description = Column(String, nullable=True)
+    event_date = Column(Date, nullable=False)
+    start_time = Column(Time, nullable=False)
+    end_time = Column(Time, nullable=False)
+    venue = Column(String, nullable=True)
+    poster_url = Column(String, nullable=True)
+    document_name = Column(String, nullable=True)
+    created_by_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    creator = relationship("User")
+

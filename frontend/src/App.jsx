@@ -10,6 +10,7 @@ import { AuditoriumManager } from './pages/AuditoriumManager';
 import { AuditoriumSchedule } from './pages/AuditoriumSchedule';
 import { MapEditor } from './pages/MapEditor';
 import { UserRoles } from './pages/UserRoles';
+import { EventsPage } from './pages/EventsPage';
 import Layout from './components/Layout';
 import ErrorBoundary from './components/ErrorBoundary';
 
@@ -47,6 +48,11 @@ function App() {
                 <Layout><AuditoriumSchedule /></Layout>
               </ProtectedRoute>
             } />
+            <Route path="/student/events" element={
+              <ProtectedRoute allowedRoles={['STUDENT']}>
+                <Layout><EventsPage mode="student" /></Layout>
+              </ProtectedRoute>
+            } />
             
             {/* Faculty Routes */}
             <Route path="/faculty" element={
@@ -69,6 +75,11 @@ function App() {
                 <Layout><AuditoriumSchedule /></Layout>
               </ProtectedRoute>
             } />
+            <Route path="/faculty/events" element={
+              <ProtectedRoute allowedRoles={['FACULTY']}>
+                <Layout><EventsPage mode="faculty" /></Layout>
+              </ProtectedRoute>
+            } />
             
             {/* Manager Routes */}
             <Route path="/manager" element={
@@ -89,6 +100,11 @@ function App() {
             <Route path="/manager/users" element={
               <ProtectedRoute allowedRoles={['MANAGER']}>
                 <Layout><UserRoles /></Layout>
+              </ProtectedRoute>
+            } />
+            <Route path="/manager/events" element={
+              <ProtectedRoute allowedRoles={['MANAGER']}>
+                <Layout><EventsPage mode="manager" /></Layout>
               </ProtectedRoute>
             } />
 

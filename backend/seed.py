@@ -5,7 +5,8 @@ from database import engine, SessionLocal, Base
 import models
 from models import (
     User, UserRole, Department, Location, Faculty, FacultyStatus, FacultyStatusEnum,
-    Edge, Classroom, TimetableSlot, DayOfWeek, TeachingType, AuditoriumSlot, AuditoriumStatusEnum
+    Edge, Classroom, TimetableSlot, DayOfWeek, TeachingType, AuditoriumSlot, AuditoriumStatusEnum,
+    CampusEvent
 )
 from auth import get_password_hash
 
@@ -503,7 +504,43 @@ def seed_db():
         db.add_all(auditorium_slots)
         db.commit()
 
-        print(f"Database successfully seeded with {len(faculty_objs)} faculty members, {len(classrooms)} classrooms across 4 academic buildings, {len(all_locations)} map locations, {len(slots)} timetable sessions, and {len(auditorium_slots)} auditorium bookings.")
+        # Seed Campus Events
+        manager_user = db.query(User).filter(User.role == UserRole.MANAGER).first()
+        mgr_id = manager_user.id if manager_user else None
+
+        demo_events = [
+            CampusEvent(
+                title="Smart Campus Innovation Hackathon 2026",
+                description="48-hour prototype hackathon focusing on IoT, campus automation, and AI navigation. Open to all students & faculty mentors.",
+                event_date=today + timedelta(days=2),
+                start_time=time(9, 30),
+                end_time=time(18, 0),
+                venue="Sharad Arena (Auditorium)",
+                created_by_id=mgr_id
+            ),
+            CampusEvent(
+                title="Deep Learning in Robotics: Guest Keynote",
+                description="Distinguished lecture on foundation models and real-time robotic vision systems, followed by an interactive Q&A session.",
+                event_date=today + timedelta(days=4),
+                start_time=time(14, 0),
+                end_time=time(16, 30),
+                venue="New Seminar Hall (Building 3)",
+                created_by_id=mgr_id
+            ),
+            CampusEvent(
+                title="Annual Cultural Gala — Resonance",
+                description="University cultural evening featuring live acoustic sets, theatrical performances, and art club exhibits across the central amphitheatre.",
+                event_date=today + timedelta(days=7),
+                start_time=time(17, 0),
+                end_time=time(21, 30),
+                venue="Central Amphitheatre & Gardens",
+                created_by_id=mgr_id
+            ),
+        ]
+        db.add_all(demo_events)
+        db.commit()
+
+        print(f"Database successfully seeded with {len(faculty_objs)} faculty members, {len(classrooms)} classrooms across 4 academic buildings, {len(all_locations)} map locations, {len(slots)} timetable sessions, {len(auditorium_slots)} auditorium bookings, and {len(demo_events)} campus events.")
 
     except Exception as e:
         print(f"Error seeding database: {e}")

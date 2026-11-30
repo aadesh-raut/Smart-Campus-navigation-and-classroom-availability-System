@@ -1,4 +1,8 @@
-from fastapi import FastAPI, Depends
+import os
+import uuid
+import shutil
+from fastapi import FastAPI, Depends, File, UploadFile, Form, HTTPException, status
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy import text
@@ -9,6 +13,10 @@ import models
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="Smart Campus System API")
+
+# Ensure uploads directory exists and mount static files
+os.makedirs("uploads/events", exist_ok=True)
+app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
 # Configure CORS for frontend
 app.add_middleware(
@@ -518,6 +526,98 @@ def api_manager_update_user_role(user_id: int, data: RoleUpdate, current_user: U
 def api_manager_delete_user(user_id: int, current_user: User = Depends(require_manager), db: Session = Depends(get_db)):
     try:
         return delete_user(db, user_id, current_user.id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+# Campus Events Module
+from services.events import get_events, get_event_by_id, create_event, delete_event
+from models import CampusEvent
+
+@app.get("/api/events")
+def api_get_events(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    events = get_events(db)
+    return [{
+        "id": ev.id,
+        "title": ev.title,
+        "description": ev.description,
+        "event_date": ev.event_date.isoformat() if ev.event_date else None,
+        "start_time": ev.start_time.strftime("%H:%M") if ev.start_time else None,
+        "end_time": ev.end_time.strftime("%H:%M") if ev.end_time else None,
+        "venue": ev.venue,
+        "poster_url": ev.poster_url,
+        "document_name": ev.document_name,
+        "created_by": ev.creator.username if ev.creator else None,
+        "created_at": ev.created_at.isoformat() if ev.created_at else None
+    } for ev in events]
+
+@app.post("/api/manager/events", status_code=status.HTTP_201_CREATED)
+async def api_manager_create_event(
+    title: str = Form(...),
+    event_date: str = Form(...),
+    start_time: str = Form(...),
+    end_time: str = Form(...),
+    description: Optional[str] = Form(None),
+    venue: Optional[str] = Form("Main Campus"),
+    file: Optional[UploadFile] = File(None),
+    current_user: User = Depends(require_manager),
+    db: Session = Depends(get_db)
+):
+    try:
+        from datetime import datetime as dt, time as dt_time
+        parsed_date = dt.strptime(event_date.strip(), "%Y-%m-%d").date()
+        
+        def parse_t(t_str):
+            parts = [int(p) for p in t_str.strip().split(":")]
+            return dt_time(hour=parts[0], minute=parts[1], second=parts[2] if len(parts) > 2 else 0)
+
+        parsed_start = parse_t(start_time)
+        parsed_end = parse_t(end_time)
+
+        poster_url = None
+        document_name = None
+
+        if file and file.filename:
+            document_name = file.filename
+            clean_name = file.filename.replace(" ", "_")
+            unique_filename = f"{uuid.uuid4().hex[:10]}_{clean_name}"
+            save_path = os.path.join("uploads", "events", unique_filename)
+            with open(save_path, "wb") as buffer:
+                shutil.copyfileobj(file.file, buffer)
+            poster_url = f"/uploads/events/{unique_filename}"
+
+        ev = create_event(
+            db,
+            title=title,
+            event_date=parsed_date,
+            start_time=parsed_start,
+            end_time=parsed_end,
+            description=description,
+            venue=venue,
+            poster_url=poster_url,
+            document_name=document_name,
+            created_by_id=current_user.id
+        )
+
+        return {
+            "id": ev.id,
+            "title": ev.title,
+            "description": ev.description,
+            "event_date": ev.event_date.isoformat(),
+            "start_time": ev.start_time.strftime("%H:%M"),
+            "end_time": ev.end_time.strftime("%H:%M"),
+            "venue": ev.venue,
+            "poster_url": ev.poster_url,
+            "document_name": ev.document_name,
+            "created_by": current_user.username,
+            "message": f"Event '{ev.title}' created successfully."
+        }
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.delete("/api/manager/events/{event_id}")
+def api_manager_delete_event(event_id: int, current_user: User = Depends(require_manager), db: Session = Depends(get_db)):
+    try:
+        return delete_event(db, event_id)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 

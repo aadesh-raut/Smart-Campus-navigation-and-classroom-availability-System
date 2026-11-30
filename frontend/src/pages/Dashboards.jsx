@@ -85,7 +85,11 @@ export function StudentDashboard() {
                 <GraduationCap size={15} className="text-blue-600" />
                 <span>Enrolled:</span>
                 <span className="text-indigo-700">
-                  {user?.department_name || 'CSE'} &gt; {user?.branch_name || 'AI & ML'} &gt; Div {user?.division_name || 'A'}
+                  {user?.department_name
+                    ? [user.department_name, user.branch_name, user.year, user.division_name]
+                        .filter(Boolean)
+                        .join(' > ')
+                    : 'Not Assigned'}
                 </span>
                 {unreadNotifs.length > 0 && (
                   <span className="ml-2 px-2 py-0.5 bg-blue-600 text-white rounded-full text-[10px] font-black">
@@ -208,7 +212,12 @@ export function StudentDashboard() {
                   Targeted Academic Notices
                 </h3>
                 <p className="text-xs text-slate-500 font-medium">
-                  Filtered specifically for {user?.department_name || 'CSE'} &gt; {user?.branch_name || 'AI & ML'} &gt; Div {user?.division_name || 'A'}
+                  Filtered specifically for{' '}
+                  {user?.department_name
+                    ? [user.department_name, user.branch_name, user.year, user.division_name]
+                        .filter(Boolean)
+                        .join(' > ')
+                    : 'your academic group'}
                 </p>
               </div>
             </div>

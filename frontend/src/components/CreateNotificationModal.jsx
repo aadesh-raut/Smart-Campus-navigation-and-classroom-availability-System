@@ -5,6 +5,8 @@ import {
   Building2, GitBranch, Layers, ShieldCheck, FileText, Image as ImageIcon
 } from 'lucide-react';
 
+const ACADEMIC_YEARS = ['FY', 'SY', 'TY', 'Last Year'];
+
 export function CreateNotificationModal({ isOpen, onClose, onSuccess }) {
   const { user, token } = useAuth();
   const isFaculty = user?.role === 'FACULTY';
@@ -22,6 +24,7 @@ export function CreateNotificationModal({ isOpen, onClose, onSuccess }) {
   const [targetScope, setTargetScope] = useState(isFaculty ? 'DIVISION' : 'ALL'); // 'ALL' | 'DEPARTMENT' | 'BRANCH' | 'DIVISION'
   const [selectedDeptId, setSelectedDeptId] = useState('');
   const [selectedBranchId, setSelectedBranchId] = useState('');
+  const [selectedYear, setSelectedYear] = useState('');
   const [selectedDivisionIds, setSelectedDivisionIds] = useState([]);
 
   // Data sources
@@ -42,6 +45,7 @@ export function CreateNotificationModal({ isOpen, onClose, onSuccess }) {
     setFile(null);
     setFilePreview(null);
     setError(null);
+    setSelectedYear('');
     setSelectedDivisionIds([]);
 
     setLoading(true);
@@ -56,13 +60,13 @@ export function CreateNotificationModal({ isOpen, onClose, onSuccess }) {
       })
       .then(data => {
         setFacultyAuthorized(data);
-        if (data.departments?.length > 0) {
-          const firstDept = data.departments[0];
-          setSelectedDeptId(String(firstDept.id));
-          const matchingBranches = data.branches.filter(b => b.department_id === firstDept.id);
-          if (matchingBranches.length > 0) {
-            setSelectedBranchId(String(matchingBranches[0].id));
-          }
+        if (data.branches?.length > 0) {
+          const firstBranch = data.branches[0];
+          setSelectedDeptId(String(firstBranch.department_id));
+          setSelectedBranchId(String(firstBranch.id));
+        } else {
+          setSelectedDeptId('');
+          setSelectedBranchId('');
         }
       })
       .catch(err => setError(err.message))
@@ -113,14 +117,32 @@ export function CreateNotificationModal({ isOpen, onClose, onSuccess }) {
   let departments = [];
   let branches = [];
   let divisions = [];
+  let availableYears = ACADEMIC_YEARS;
 
   if (isFaculty && facultyAuthorized) {
     departments = facultyAuthorized.departments || [];
-    branches = (facultyAuthorized.branches || []).filter(b => String(b.department_id) === String(selectedDeptId));
-    divisions = (facultyAuthorized.divisions || []).filter(d => 
-      String(d.branch_id) === String(selectedBranchId) && 
-      String(d.department_id) === String(selectedDeptId)
+    branches = facultyAuthorized.branches || [];
+    const branchDivs = (facultyAuthorized.divisions || []).filter(
+      (d) => String(d.branch_id) === String(selectedBranchId)
     );
+    const hasUnrestrictedYear = branchDivs.some((d) => !d.year);
+    const assignedYearsForBranch = Array.from(
+      new Set(branchDivs.map((d) => d.year).filter(Boolean))
+    );
+    availableYears =
+      hasUnrestrictedYear || assignedYearsForBranch.length === 0
+        ? ACADEMIC_YEARS
+        : ACADEMIC_YEARS.filter((yr) => assignedYearsForBranch.includes(yr));
+
+    const rawDivs = branchDivs.filter(
+      (d) => !selectedYear || !d.year || d.year === selectedYear
+    );
+    const seenDivIds = new Set();
+    divisions = rawDivs.filter((d) => {
+      if (seenDivIds.has(d.id)) return false;
+      seenDivIds.add(d.id);
+      return true;
+    });
   } else if (isManager && managerStructure) {
     departments = managerStructure;
     const currentDept = managerStructure.find(d => String(d.id) === String(selectedDeptId));
@@ -181,8 +203,10 @@ export function CreateNotificationModal({ isOpen, onClose, onSuccess }) {
       if (isFaculty) {
         formData.append('department_id', selectedDeptId);
         formData.append('branch_id', selectedBranchId);
+        if (selectedYear) formData.append('year', selectedYear);
         formData.append('division_ids', selectedDivisionIds.join(','));
       } else if (isManager) {
+        if (selectedYear) formData.append('year', selectedYear);
         if (targetScope === 'ALL') {
           // No dept/branch/div required
         } else if (targetScope === 'DEPARTMENT') {
@@ -338,11 +362,17 @@ export function CreateNotificationModal({ isOpen, onClose, onSuccess }) {
             <div className="bg-blue-50/40 p-4 rounded-2xl border border-blue-100 space-y-4">
               <div className="text-xs font-extrabold text-blue-900 uppercase tracking-wider flex items-center gap-2">
                 <Building2 size={16} className="text-blue-600" />
-                Target Academic Scope
+                {isFaculty ? 'Your Assigned Teaching Scope' : 'Target Academic Scope'}
               </div>
 
+              {isFaculty && !loading && branches.length === 0 ? (
+                <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 font-semibold">
+                  You are not assigned to any branches or divisions yet. Ask a Manager to assign your teaching scope in Academic Structure.
+                </div>
+              ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Department Selector */}
+                {/* Department Selector (Manager only; Faculty selects directly from their assigned branches) */}
+                {isManager && (
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                     Department *
@@ -359,37 +389,73 @@ export function CreateNotificationModal({ isOpen, onClose, onSuccess }) {
                     <option value="">Select Department...</option>
                     {departments.map((d) => (
                       <option key={d.id} value={d.id}>
-                        {d.name} {d.code ? `(${d.code})` : ''}
+                        {d.name} {d.code && d.code !== d.name ? `(${d.code})` : ''}
                       </option>
                     ))}
                   </select>
                 </div>
+                )}
 
-                {/* Branch Selector (if not department-only for manager) */}
+                {/* Branch Selector */}
                 {(isFaculty || targetScope === 'BRANCH' || targetScope === 'DIVISION') && (
                   <div>
                     <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                      Branch *
+                      {isFaculty ? 'Teaching Branch *' : 'Branch *'}
                     </label>
                     <select
-                      disabled={!selectedDeptId}
+                      disabled={isManager && !selectedDeptId}
                       value={selectedBranchId}
                       onChange={(e) => {
-                        setSelectedBranchId(e.target.value);
+                        const branchVal = e.target.value;
+                        setSelectedBranchId(branchVal);
+                        if (isFaculty) {
+                          const picked = branches.find((b) => String(b.id) === branchVal);
+                          setSelectedDeptId(picked ? String(picked.department_id) : '');
+                          setSelectedYear('');
+                        }
                         setSelectedDivisionIds([]);
                       }}
                       className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none disabled:bg-slate-100"
                     >
                       <option value="">Select Branch...</option>
-                      {branches.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.name} {b.code ? `(${b.code})` : ''}
-                        </option>
-                      ))}
+                      {branches.map((b) => {
+                        const deptObj = departments.find((d) => d.id === b.department_id);
+                        const deptHint = isFaculty && deptObj && deptObj.name !== b.name ? ` (${deptObj.name})` : '';
+                        return (
+                          <option key={b.id} value={b.id}>
+                            {b.name}{b.code && b.code !== b.name && !isFaculty ? ` (${b.code})` : deptHint}
+                          </option>
+                        );
+                      })}
                     </select>
                   </div>
                 )}
+
+                {/* Year Selector */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Academic Year
+                  </label>
+                  <select
+                    value={selectedYear}
+                    onChange={(e) => {
+                      setSelectedYear(e.target.value);
+                      setSelectedDivisionIds([]);
+                    }}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  >
+                    <option value="">
+                      {isFaculty ? 'All Assigned Years' : 'All Years (FY, SY, TY, Last Year)'}
+                    </option>
+                    {availableYears.map((yr) => (
+                      <option key={yr} value={yr}>
+                        {yr}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
+              )}
 
               {/* Division Checkboxes */}
               {(isFaculty || targetScope === 'DIVISION') && (
@@ -524,7 +590,7 @@ export function CreateNotificationModal({ isOpen, onClose, onSuccess }) {
             </button>
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || (isFaculty && branches.length === 0)}
               className="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold rounded-xl shadow-lg shadow-blue-500/25 text-sm transition-all disabled:opacity-50"
             >
               <Send size={16} />

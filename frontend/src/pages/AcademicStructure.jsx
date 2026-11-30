@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { 
-  Building2, GitBranch, Layers, Users, UserCheck, Plus, Trash2, Edit3, 
-  Check, X, AlertCircle, RefreshCw, ChevronRight, ChevronDown, CheckSquare, Square,
-  GraduationCap, BookOpen, ShieldCheck, Search
+  Building2, GitBranch, Layers, UserCheck, Plus, Trash2, Edit3, 
+  Check, X, AlertCircle, RefreshCw, ChevronRight, CheckSquare, Square,
+  ShieldCheck, Search
 } from 'lucide-react';
+
+const ACADEMIC_YEARS = ['FY', 'SY', 'TY', 'Last Year'];
 
 export function AcademicStructure() {
   const { token } = useAuth();
-  const [activeTab, setActiveTab] = useState('structure'); // 'structure' | 'faculty' | 'students'
+  const [activeTab, setActiveTab] = useState('structure'); // 'structure' | 'faculty'
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [successMsg, setSuccessMsg] = useState(null);
@@ -16,7 +18,6 @@ export function AcademicStructure() {
   // Data states
   const [structure, setStructure] = useState([]);
   const [facultyAssignments, setFacultyAssignments] = useState([]);
-  const [usersList, setUsersList] = useState([]);
 
   // Modals state
   const [showDeptModal, setShowDeptModal] = useState(false);
@@ -33,20 +34,11 @@ export function AcademicStructure() {
     faculty_id: '',
     department_id: '',
     branch_id: '',
+    year: '',
     division_ids: []
   });
 
-  const [showStudentModal, setShowStudentModal] = useState(false);
-  const [studentForm, setStudentForm] = useState({
-    user_id: '',
-    username: '',
-    department_id: '',
-    branch_id: '',
-    division_id: ''
-  });
-
   const [facultySearch, setFacultySearch] = useState('');
-  const [studentSearch, setStudentSearch] = useState('');
   const [modalError, setModalError] = useState(null);
 
   // Fetch initial data
@@ -54,25 +46,20 @@ export function AcademicStructure() {
     setLoading(true);
     setError(null);
     try {
-      const [resStruct, resFac, resUsers] = await Promise.all([
+      const [resStruct, resFac] = await Promise.all([
         fetch('http://localhost:8000/api/academic/structure', {
           headers: { 'Authorization': `Bearer ${token}` }
         }),
         fetch('http://localhost:8000/api/manager/faculty-assignments', {
-          headers: { 'Authorization': `Bearer ${token}` }
-        }),
-        fetch('http://localhost:8000/api/manager/users', {
           headers: { 'Authorization': `Bearer ${token}` }
         })
       ]);
 
       if (!resStruct.ok) throw new Error('Failed to load academic structure.');
       if (!resFac.ok) throw new Error('Failed to load faculty assignments.');
-      if (!resUsers.ok) throw new Error('Failed to load users list.');
 
       setStructure(await resStruct.json());
       setFacultyAssignments(await resFac.json());
-      setUsersList(await resUsers.json());
     } catch (err) {
       setError(err.message);
     } finally {
@@ -256,6 +243,7 @@ export function AcademicStructure() {
       faculty_id: facultyId || (facultyAssignments[0]?.faculty_id || ''),
       department_id: '',
       branch_id: '',
+      year: '',
       division_ids: []
     });
     setShowAssignModal(true);
@@ -280,6 +268,7 @@ export function AcademicStructure() {
           faculty_id: parseInt(assignForm.faculty_id),
           department_id: parseInt(assignForm.department_id),
           branch_id: parseInt(assignForm.branch_id),
+          year: assignForm.year || null,
           division_ids: assignForm.division_ids.map(Number)
         })
       });
@@ -312,67 +301,11 @@ export function AcademicStructure() {
     }
   };
 
-  // ----------------- STUDENT ASSIGNMENT ACTIONS -----------------
-  const openStudentModal = (student) => {
-    setStudentForm({
-      user_id: student.id,
-      username: student.username,
-      department_id: student.department_id || '',
-      branch_id: student.branch_id || '',
-      division_id: student.division_id || ''
-    });
-    setShowStudentModal(true);
-  };
-
-  const handleSaveStudentAssignment = async (e) => {
-    e.preventDefault();
-    try {
-      const res = await fetch(`http://localhost:8000/api/manager/students/${studentForm.user_id}/academic`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          department_id: studentForm.department_id ? parseInt(studentForm.department_id) : null,
-          branch_id: studentForm.branch_id ? parseInt(studentForm.branch_id) : null,
-          division_id: studentForm.division_id ? parseInt(studentForm.division_id) : null
-        })
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.detail || 'Failed to update student academic group.');
-      }
-
-      showNotification(`Academic group updated for ${studentForm.username}.`);
-      setShowStudentModal(false);
-      fetchData();
-    } catch (err) {
-      alert(err.message);
-    }
-  };
-
   // Helper selectors
   const selectedDeptObj = (structure || []).find(d => String(d.id) === String(assignForm.department_id));
   const availableBranches = selectedDeptObj ? (selectedDeptObj.branches || []) : [];
   const selectedBranchObj = availableBranches.find(b => String(b.id) === String(assignForm.branch_id));
   const availableDivisions = selectedBranchObj ? (selectedBranchObj.divisions || []) : [];
-
-  // For Student modal
-  const studentSelectedDeptObj = (structure || []).find(d => String(d.id) === String(studentForm.department_id));
-  const studentAvailableBranches = studentSelectedDeptObj ? (studentSelectedDeptObj.branches || []) : [];
-  const studentSelectedBranchObj = studentAvailableBranches.find(b => String(b.id) === String(studentForm.branch_id));
-  const studentAvailableDivisions = studentSelectedBranchObj ? (studentSelectedBranchObj.divisions || []) : [];
-
-  const studentsOnly = (usersList || []).filter(u => u && u.role === 'STUDENT');
-  const filteredStudents = studentsOnly.filter(s => {
-    const sName = (s?.username || '').toLowerCase();
-    const sEmail = (s?.email || '').toLowerCase();
-    const sDept = (s?.department_name || '').toLowerCase();
-    const query = (studentSearch || '').toLowerCase();
-    return sName.includes(query) || sEmail.includes(query) || sDept.includes(query);
-  });
 
   const filteredFaculty = (facultyAssignments || []).filter(f => {
     const fName = (f?.faculty_name || f?.name || '').toLowerCase();
@@ -452,16 +385,6 @@ export function AcademicStructure() {
             }`}
           >
             <UserCheck size={18} /> Faculty Teaching Assignments ({facultyAssignments.length})
-          </button>
-          <button
-            onClick={() => setActiveTab('students')}
-            className={`flex items-center gap-2 px-5 py-3 font-bold text-sm border-b-2 transition-all ${
-              activeTab === 'students'
-                ? 'border-purple-600 text-purple-600 bg-purple-50/50 rounded-t-xl'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            <GraduationCap size={18} /> Student Enrolled Groups ({studentsOnly.length})
           </button>
         </div>
       </div>
@@ -616,6 +539,23 @@ export function AcademicStructure() {
                           </div>
                         </div>
 
+                        {/* Years Badges */}
+                        <div>
+                          <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">
+                            Years ({(branch.years || ACADEMIC_YEARS).length})
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {(branch.years || ACADEMIC_YEARS).map((yr) => (
+                              <span
+                                key={yr}
+                                className="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200/70 text-blue-700 text-xs font-extrabold"
+                              >
+                                {yr}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+
                         {/* Divisions Badges */}
                         <div>
                           <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">
@@ -725,9 +665,13 @@ export function AcademicStructure() {
                               key={asgnId}
                               className="flex items-center justify-between p-2.5 bg-white border border-slate-200/80 rounded-xl shadow-sm text-xs"
                             >
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-2 flex-wrap">
                                 <span className="font-bold text-slate-800">
                                   {asgn.branch_code || asgn.branch_name}
+                                </span>
+                                <ChevronRight size={12} className="text-slate-300" />
+                                <span className="px-2 py-0.5 bg-blue-50 text-blue-700 font-bold rounded-md border border-blue-100">
+                                  {asgn.year || 'All Years'}
                                 </span>
                                 <ChevronRight size={12} className="text-slate-300" />
                                 <span className="px-2 py-0.5 bg-indigo-50 text-indigo-700 font-extrabold rounded-md border border-indigo-100">
@@ -751,91 +695,6 @@ export function AcademicStructure() {
                 </div>
               );
             })}
-          </div>
-        </div>
-      )}
-
-      {/* -------------------- TAB 3: STUDENT ACADEMIC GROUP -------------------- */}
-      {activeTab === 'students' && (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="relative max-w-md w-full">
-              <Search className="absolute left-3.5 top-3 text-slate-400" size={18} />
-              <input
-                type="text"
-                placeholder="Search student by username, email..."
-                value={studentSearch}
-                onChange={(e) => setStudentSearch(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 bg-white rounded-2xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 font-medium"
-              />
-            </div>
-            <p className="text-xs font-bold text-slate-500">
-              {filteredStudents.length} Students Registered
-            </p>
-          </div>
-
-          <div className="bg-white/80 rounded-3xl border border-slate-200/80 shadow-md overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
-                  <tr>
-                    <th className="px-6 py-4">Student</th>
-                    <th className="px-6 py-4">Department</th>
-                    <th className="px-6 py-4">Branch</th>
-                    <th className="px-6 py-4">Division</th>
-                    <th className="px-6 py-4 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 font-medium">
-                  {filteredStudents.map((st) => (
-                    <tr key={st.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-bold">
-                            {st.username.charAt(0).toUpperCase()}
-                          </div>
-                          <div>
-                            <div className="font-bold text-slate-900">{st.username}</div>
-                            <div className="text-xs text-slate-400">{st.email}</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        {st.department_name ? (
-                          <span className="font-semibold text-slate-800">{st.department_name}</span>
-                        ) : (
-                          <span className="text-xs text-amber-600 bg-amber-50 px-2.5 py-1 rounded-md font-bold">Not Assigned</span>
-                        )}
-                      </td>
-                      <td className="px-6 py-4">
-                        {st.branch_name ? (
-                          <span className="font-semibold text-slate-800">{st.branch_name}</span>
-                        ) : (
-                          <span className="text-xs text-slate-400">—</span>
-                        )}
-                      </td>
-                      <td className="px-6 py-4">
-                        {st.division_name ? (
-                          <span className="px-3 py-1 bg-purple-50 text-purple-700 font-black rounded-lg text-xs border border-purple-100">
-                            Div {st.division_name}
-                          </span>
-                        ) : (
-                          <span className="text-xs text-slate-400">—</span>
-                        )}
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <button
-                          onClick={() => openStudentModal(st)}
-                          className="px-3 py-1.5 bg-slate-100 hover:bg-purple-50 text-slate-700 hover:text-purple-700 rounded-xl text-xs font-bold transition-all"
-                        >
-                          Edit Group
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
           </div>
         </div>
       )}
@@ -1097,7 +956,26 @@ export function AcademicStructure() {
                   <option value="">Select Branch...</option>
                   {availableBranches.map((b) => (
                     <option key={b.id} value={b.id}>
-                      {b.name} {b.code ? `(${b.code})` : ''}
+                      {b.name} {b.code && b.code !== b.name ? `(${b.code})` : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Year Selection */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  Target Year
+                </label>
+                <select
+                  value={assignForm.year}
+                  onChange={(e) => setAssignForm({ ...assignForm, year: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-white font-semibold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                >
+                  <option value="">All Years (FY, SY, TY, Last Year)</option>
+                  {ACADEMIC_YEARS.map((yr) => (
+                    <option key={yr} value={yr}>
+                      {yr}
                     </option>
                   ))}
                 </select>
@@ -1185,103 +1063,6 @@ export function AcademicStructure() {
                   className="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-500/25 text-sm transition-all disabled:opacity-50"
                 >
                   Save Faculty Assignment
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* -------------------- STUDENT GROUP MODAL -------------------- */}
-      {showStudentModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl border border-slate-100 space-y-6 animate-scale-up">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-lg font-black text-slate-900">Assign Student Academic Group</h3>
-                <p className="text-xs text-slate-500 mt-0.5">Student: {studentForm.username}</p>
-              </div>
-              <button onClick={() => setShowStudentModal(false)} className="text-slate-400 hover:text-slate-700">
-                <X size={20} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveStudentAssignment} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Department
-                </label>
-                <select
-                  value={studentForm.department_id}
-                  onChange={(e) => setStudentForm({
-                    ...studentForm,
-                    department_id: e.target.value,
-                    branch_id: '',
-                    division_id: ''
-                  })}
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-white font-semibold focus:ring-2 focus:ring-purple-500 focus:outline-none"
-                >
-                  <option value="">Select Department...</option>
-                  {structure.map((d) => (
-                    <option key={d.id} value={d.id}>{d.name} {d.code ? `(${d.code})` : ''}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Branch
-                </label>
-                <select
-                  disabled={!studentForm.department_id}
-                  value={studentForm.branch_id}
-                  onChange={(e) => setStudentForm({
-                    ...studentForm,
-                    branch_id: e.target.value,
-                    division_id: ''
-                  })}
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-white font-semibold focus:ring-2 focus:ring-purple-500 focus:outline-none disabled:bg-slate-50"
-                >
-                  <option value="">Select Branch...</option>
-                  {studentAvailableBranches.map((b) => (
-                    <option key={b.id} value={b.id}>{b.name} {b.code ? `(${b.code})` : ''}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Division
-                </label>
-                <select
-                  disabled={!studentForm.branch_id}
-                  value={studentForm.division_id}
-                  onChange={(e) => setStudentForm({
-                    ...studentForm,
-                    division_id: e.target.value
-                  })}
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-white font-semibold focus:ring-2 focus:ring-purple-500 focus:outline-none disabled:bg-slate-50"
-                >
-                  <option value="">Select Division...</option>
-                  {studentAvailableDivisions.map((d) => (
-                    <option key={d.id} value={d.id}>Division {d.name}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex justify-end gap-3 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setShowStudentModal(false)}
-                  className="px-4 py-2 rounded-xl text-slate-500 hover:bg-slate-100 font-semibold text-sm"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl shadow-md text-sm transition-all"
-                >
-                  Save Group
                 </button>
               </div>
             </form>

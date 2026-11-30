@@ -3,8 +3,33 @@ from sqlalchemy import func
 from typing import List, Optional, Dict, Any
 from models import Department, Branch, Division, Faculty, FacultyAssignment, User, UserRole
 
+ACADEMIC_YEARS = ["FY", "SY", "TY", "Last Year"]
+
+
+def normalize_academic_year(year: Optional[str]) -> Optional[str]:
+    """Validate and normalize academic year labels (FY, SY, TY, Last Year)."""
+    if not year or not str(year).strip():
+        return None
+    cleaned = str(year).strip()
+    mapping = {
+        "fy": "FY",
+        "first year": "FY",
+        "sy": "SY",
+        "second year": "SY",
+        "ty": "TY",
+        "third year": "TY",
+        "ly": "Last Year",
+        "last year": "Last Year",
+        "final year": "Last Year",
+    }
+    normalized = mapping.get(cleaned.lower())
+    if not normalized:
+        raise ValueError(f"Invalid academic year '{year}'. Must be one of: {', '.join(ACADEMIC_YEARS)}.")
+    return normalized
+
+
 def get_academic_structure(db: Session) -> List[Dict[str, Any]]:
-    """Retrieve full hierarchical academic tree: Departments -> Branches -> Divisions."""
+    """Retrieve full hierarchical academic tree: Departments -> Branches -> Divisions & Years."""
     departments = db.query(Department).order_by(Department.name.asc()).all()
     result = []
     for dept in departments:
@@ -28,12 +53,14 @@ def get_academic_structure(db: Session) -> List[Dict[str, Any]]:
                 "name": branch.name,
                 "code": branch.code,
                 "department_id": dept.id,
+                "years": ACADEMIC_YEARS,
                 "divisions": divisions_data
             })
         result.append({
             "id": dept.id,
             "name": dept.name,
             "code": dept.code,
+            "years": ACADEMIC_YEARS,
             "branches": branches_data
         })
     return result
@@ -171,7 +198,8 @@ def get_faculty_assignment_list(db: Session) -> List[Dict[str, Any]]:
                 "branch_name": a.branch.name if a.branch else None,
                 "branch_code": a.branch.code if a.branch else None,
                 "division_id": a.division_id,
-                "division_name": a.division.name if a.division else None
+                "division_name": a.division.name if a.division else None,
+                "year": a.year
             })
         dept_name = fac.department.name if fac.department else None
         results.append({
@@ -193,9 +221,11 @@ def assign_faculty_divisions(
     faculty_id: int,
     department_id: int,
     branch_id: int,
-    division_ids: List[int]
+    division_ids: List[int],
+    year: Optional[str] = None
 ) -> List[FacultyAssignment]:
     """Manager assigns a faculty member to one or multiple divisions under a branch/department."""
+    normalized_year = normalize_academic_year(year)
     faculty = db.query(Faculty).filter(Faculty.id == faculty_id).first()
     if not faculty:
         raise ValueError(f"Faculty {faculty_id} not found.")
@@ -219,14 +249,16 @@ def assign_faculty_divisions(
         # Avoid duplicate assignment
         existing = db.query(FacultyAssignment).filter(
             FacultyAssignment.faculty_id == faculty_id,
-            FacultyAssignment.division_id == div_id
+            FacultyAssignment.division_id == div_id,
+            FacultyAssignment.year == normalized_year
         ).first()
         if not existing:
             assignment = FacultyAssignment(
                 faculty_id=faculty_id,
                 department_id=department_id,
                 branch_id=branch_id,
-                division_id=div_id
+                division_id=div_id,
+                year=normalized_year
             )
             db.add(assignment)
             created.append(assignment)
@@ -275,12 +307,14 @@ def get_faculty_authorized_assignments(db: Session, user_id: int) -> Dict[str, A
                 "department_id": a.department_id
             }
         if a.division:
+            year_label = f" > {a.year}" if a.year else ""
             divisions_list.append({
                 "id": a.division.id,
                 "name": a.division.name,
                 "branch_id": a.branch_id,
                 "department_id": a.department_id,
-                "label": f"{a.department.name} > {a.branch.name} > Div {a.division.name}"
+                "year": a.year,
+                "label": f"{a.department.name} > {a.branch.name}{year_label} > Div {a.division.name}"
             })
 
     return {
@@ -288,6 +322,7 @@ def get_faculty_authorized_assignments(db: Session, user_id: int) -> Dict[str, A
         "faculty_name": faculty.name,
         "departments": list(departments_map.values()),
         "branches": list(branches_map.values()),
+        "years": ACADEMIC_YEARS,
         "divisions": divisions_list
     }
 
@@ -296,24 +331,14 @@ def assign_student_academic_group(
     user_id: int,
     department_id: Optional[int],
     branch_id: Optional[int],
-    division_id: Optional[int]
+    division_id: Optional[int],
+    year: Optional[str] = None
 ) -> User:
-    """Manager assigns a student user to their Department, Branch, and Division."""
+    """Manager assigns a student user to their Department, Branch, Year, and Division."""
+    normalized_year = normalize_academic_year(year)
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise ValueError(f"User {user_id} not found.")
-
-    if department_id:
-        dept = db.query(Department).filter(Department.id == department_id).first()
-        if not dept:
-            raise ValueError(f"Department {department_id} not found.")
-
-    if branch_id:
-        branch = db.query(Branch).filter(Branch.id == branch_id).first()
-        if not branch:
-            raise ValueError(f"Branch {branch_id} not found.")
-        if department_id and branch.department_id != department_id:
-            raise ValueError("Branch does not belong to the selected Department.")
 
     if division_id:
         div = db.query(Division).filter(Division.id == division_id).first()
@@ -321,10 +346,27 @@ def assign_student_academic_group(
             raise ValueError(f"Division {division_id} not found.")
         if branch_id and div.branch_id != branch_id:
             raise ValueError("Division does not belong to the selected Branch.")
+        if not branch_id:
+            branch_id = div.branch_id
+
+    if branch_id:
+        branch = db.query(Branch).filter(Branch.id == branch_id).first()
+        if not branch:
+            raise ValueError(f"Branch {branch_id} not found.")
+        if department_id and branch.department_id != department_id:
+            raise ValueError("Branch does not belong to the selected Department.")
+        if not department_id:
+            department_id = branch.department_id
+
+    if department_id:
+        dept = db.query(Department).filter(Department.id == department_id).first()
+        if not dept:
+            raise ValueError(f"Department {department_id} not found.")
 
     user.department_id = department_id
     user.branch_id = branch_id
     user.division_id = division_id
+    user.year = normalized_year
     db.commit()
     db.refresh(user)
     return user

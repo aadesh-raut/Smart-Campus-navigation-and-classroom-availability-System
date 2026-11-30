@@ -162,7 +162,11 @@ export function NotificationsPage() {
                 <GraduationCap size={15} className="text-blue-600" />
                 <span>Enrolled Academic Group:</span>
                 <span className="text-indigo-700 font-extrabold">
-                  {user?.department_name || 'CSE'} &gt; {user?.branch_name || 'AI & ML'} &gt; Div {user?.division_name || 'A'}
+                  {user?.department_name
+                    ? [user.department_name, user.branch_name, user.year, user.division_name]
+                        .filter(Boolean)
+                        .join(' > ')
+                    : 'Not Assigned'}
                 </span>
                 {unreadCount > 0 && (
                   <span className="ml-2 px-2 py-0.5 bg-blue-600 text-white rounded-full text-[11px] font-black">

@@ -1,7 +1,8 @@
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy import func
-from models import Location, Edge, User, UserRole, Faculty, FacultyStatus, FacultyStatusEnum, Department
+from models import Location, Edge, User, UserRole, Faculty, FacultyStatus, FacultyStatusEnum, Department, Branch, Division
+from services.academic_structure import normalize_academic_year
 from auth import get_password_hash
 from typing import List, Optional
 
@@ -171,6 +172,7 @@ def create_user(
     department_id: Optional[int] = None,
     branch_id: Optional[int] = None,
     division_id: Optional[int] = None,
+    year: Optional[str] = None,
 ) -> User:
     clean_username = username.strip() if username else ""
     if len(clean_username) < 3:
@@ -190,6 +192,31 @@ def create_user(
         if existing_email:
             raise ValueError(f"Email '{clean_email}' is already registered.")
 
+    if division_id is not None:
+        div = db.query(Division).filter(Division.id == division_id).first()
+        if not div:
+            raise ValueError(f"Division {division_id} not found.")
+        if branch_id is not None and div.branch_id != branch_id:
+            raise ValueError("Division does not belong to the selected Branch.")
+        if branch_id is None:
+            branch_id = div.branch_id
+
+    if branch_id is not None:
+        branch = db.query(Branch).filter(Branch.id == branch_id).first()
+        if not branch:
+            raise ValueError(f"Branch {branch_id} not found.")
+        if department_id is not None and branch.department_id != department_id:
+            raise ValueError("Branch does not belong to the selected Department.")
+        if department_id is None:
+            department_id = branch.department_id
+
+    if department_id is not None:
+        dept = db.query(Department).filter(Department.id == department_id).first()
+        if not dept:
+            raise ValueError(f"Department {department_id} not found.")
+
+    normalized_year = normalize_academic_year(year)
+
     user = User(
         username=clean_username,
         email=clean_email,
@@ -198,6 +225,7 @@ def create_user(
         department_id=department_id,
         branch_id=branch_id,
         division_id=division_id,
+        year=normalized_year,
     )
     db.add(user)
     db.flush()

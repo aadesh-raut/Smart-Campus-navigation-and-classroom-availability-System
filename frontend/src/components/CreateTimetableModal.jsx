@@ -22,9 +22,9 @@ const COMMON_SUBJECTS = [
 
 const BUILDINGS = [
   { id: 1, name: "Building 1 — DESH", code: "DESH" },
-  { id: 2, name: "Building 2 — CSE (DS)", code: "CSE (DS)" },
-  { id: 3, name: "Building 3 — CSE (AI)", code: "CSE (AI)" },
-  { id: 4, name: "Building 4 — CSE-AIML", code: "CSE-AIML" }
+  { id: 2, name: "Building 2 — CSE (AIDS)", code: "CSE(AIDS)" },
+  { id: 3, name: "Building 3 — CSE (AI)", code: "CSE(AI)" },
+  { id: 4, name: "Building 4 — CSE (AIML)", code: "CSE(AIML)" }
 ];
 
 export function CreateTimetableModal({ isOpen, onClose, selectedDate, onSaveSuccess, token }) {

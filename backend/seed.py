@@ -22,43 +22,35 @@ def seed_db():
     try:
         demo_password = get_password_hash("password123")
 
-        # 1. Departments, Branches & Divisions
-        dept_cs = Department(name="Computer Engineering", code="CSE")
-        dept_it = Department(name="Information Technology", code="IT")
-        dept_ai = Department(name="AI & Data Science", code="AIDS")
-        dept_desh = Department(name="Engineering Sciences (DESH)", code="DESH")
-        db.add_all([dept_cs, dept_it, dept_ai, dept_desh])
+        # 1. Departments, Branches & Divisions (4 Departments, 6 Divisions A-F per branch)
+        dept_desh = Department(name="DESH", code="DESH")
+        dept_aiml = Department(name="AIML", code="AIML")
+        dept_aids = Department(name="AIDS", code="AIDS")
+        dept_cse_ai = Department(name="CSE-AI", code="CSE-AI")
+        db.add_all([dept_desh, dept_aiml, dept_aids, dept_cse_ai])
         db.commit()
 
         # Branches
-        branch_cs_aiml = Branch(name="Artificial Intelligence & Machine Learning", code="AI&ML", department_id=dept_cs.id)
-        branch_cs_ds = Branch(name="Data Science", code="DS", department_id=dept_cs.id)
-        branch_it_core = Branch(name="Information Technology", code="IT", department_id=dept_it.id)
-        branch_desh_core = Branch(name="First Year Core", code="FE", department_id=dept_desh.id)
-        db.add_all([branch_cs_aiml, branch_cs_ds, branch_it_core, branch_desh_core])
+        branch_desh_cse = Branch(name="CSE", code="CSE", department_id=dept_desh.id)
+        branch_desh_it = Branch(name="IT", code="IT", department_id=dept_desh.id)
+        branch_aiml = Branch(name="CSE(AIML)", code="CSE(AIML)", department_id=dept_aiml.id)
+        branch_aids = Branch(name="CSE(AIDS)", code="CSE(AIDS)", department_id=dept_aids.id)
+        branch_cse_ai = Branch(name="CSE(AI)", code="CSE(AI)", department_id=dept_cse_ai.id)
+        db.add_all([branch_desh_cse, branch_desh_it, branch_aiml, branch_aids, branch_cse_ai])
         db.commit()
 
-        # Divisions
-        div_aiml_a = Division(name="A", branch_id=branch_cs_aiml.id)
-        div_aiml_b = Division(name="B", branch_id=branch_cs_aiml.id)
-        div_aiml_c = Division(name="C", branch_id=branch_cs_aiml.id)
-
-        div_ds_a = Division(name="A", branch_id=branch_cs_ds.id)
-        div_ds_b = Division(name="B", branch_id=branch_cs_ds.id)
-
-        div_it_a = Division(name="A", branch_id=branch_it_core.id)
-        div_it_b = Division(name="B", branch_id=branch_it_core.id)
-
-        div_fe_a = Division(name="A", branch_id=branch_desh_core.id)
-        div_fe_b = Division(name="B", branch_id=branch_desh_core.id)
-        div_fe_c = Division(name="C", branch_id=branch_desh_core.id)
-        div_fe_d = Division(name="D", branch_id=branch_desh_core.id)
-        db.add_all([
-            div_aiml_a, div_aiml_b, div_aiml_c,
-            div_ds_a, div_ds_b,
-            div_it_a, div_it_b,
-            div_fe_a, div_fe_b, div_fe_c, div_fe_d
-        ])
+        # 6 Divisions (A-F) for each branch
+        div_letters = ["A", "B", "C", "D", "E", "F"]
+        all_branches = [branch_desh_cse, branch_desh_it, branch_aiml, branch_aids, branch_cse_ai]
+        branch_divs = {}
+        all_divs = []
+        for br in all_branches:
+            branch_divs[br.id] = {}
+            for letter in div_letters:
+                d = Division(name=letter, branch_id=br.id)
+                branch_divs[br.id][letter] = d
+                all_divs.append(d)
+        db.add_all(all_divs)
         db.commit()
 
         # 2. Locations (Campus Digital Twin Graph Nodes)
@@ -220,27 +212,30 @@ def seed_db():
             email="student1@smartcampus.edu",
             password_hash=demo_password,
             role=UserRole.STUDENT,
-            department_id=dept_cs.id,
-            branch_id=branch_cs_aiml.id,
-            division_id=div_aiml_a.id
+            department_id=dept_aiml.id,
+            branch_id=branch_aiml.id,
+            division_id=branch_divs[branch_aiml.id]["A"].id,
+            year="SY"
         )
         u_student2 = User(
             username="student2",
             email="student2@smartcampus.edu",
             password_hash=demo_password,
             role=UserRole.STUDENT,
-            department_id=dept_cs.id,
-            branch_id=branch_cs_aiml.id,
-            division_id=div_aiml_b.id
+            department_id=dept_aiml.id,
+            branch_id=branch_aiml.id,
+            division_id=branch_divs[branch_aiml.id]["B"].id,
+            year="SY"
         )
         u_student3 = User(
             username="student3",
             email="student3@smartcampus.edu",
             password_hash=demo_password,
             role=UserRole.STUDENT,
-            department_id=dept_it.id,
-            branch_id=branch_it_core.id,
-            division_id=div_it_a.id
+            department_id=dept_desh.id,
+            branch_id=branch_desh_it.id,
+            division_id=branch_divs[branch_desh_it.id]["A"].id,
+            year="FY"
         )
         u_manager = User(
             username="manager1",
@@ -291,7 +286,7 @@ def seed_db():
                 "name": "Dr. Amit Kulkarni",
                 "email": "amit.kulkarni@smartcampus.edu",
                 "username": "faculty1",
-                "dept_id": dept_cs.id,
+                "dept_id": dept_cse_ai.id,
                 "bldg_loc": loc_b3,
                 "weekly_schedule": {
                     0: [ # Monday: Inter-building (B3 -> B1 -> [Break] -> B2 -> B4)
@@ -337,7 +332,7 @@ def seed_db():
                 "name": "Prof. Neha Deshmukh",
                 "email": "neha.deshmukh@smartcampus.edu",
                 "username": "faculty2",
-                "dept_id": dept_it.id,
+                "dept_id": dept_aiml.id,
                 "bldg_loc": loc_b2,
                 "weekly_schedule": {
                     0: [ # Monday: Inter-building (B2 -> [Break] -> B3 -> B1 -> B4)
@@ -382,7 +377,7 @@ def seed_db():
                 "name": "Dr. Rahul Patil",
                 "email": "rahul.patil@smartcampus.edu",
                 "username": "faculty3",
-                "dept_id": dept_ai.id,
+                "dept_id": dept_aids.id,
                 "bldg_loc": loc_b4,
                 "weekly_schedule": {
                     0: [ # Monday: Inter-building (B4 -> [Break] -> B2 -> B1 -> [Break] -> B3)
@@ -505,17 +500,14 @@ def seed_db():
         db.commit()
 
         # Faculty Assignments (Manager-controlled)
-        # faculty_objs[0] is faculty1 (CSE - AI&ML: Div A and B)
-        # faculty_objs[1] is faculty2 (CSE - DS: Div A)
-        # faculty_objs[2] is faculty3 (IT - IT Core: Div A)
-        # faculty_objs[3] is faculty4 (DESH - FE: Div A and B)
         assignments = [
-            FacultyAssignment(faculty_id=faculty_objs[0][0].id, department_id=dept_cs.id, branch_id=branch_cs_aiml.id, division_id=div_aiml_a.id),
-            FacultyAssignment(faculty_id=faculty_objs[0][0].id, department_id=dept_cs.id, branch_id=branch_cs_aiml.id, division_id=div_aiml_b.id),
-            FacultyAssignment(faculty_id=faculty_objs[1][0].id, department_id=dept_cs.id, branch_id=branch_cs_ds.id, division_id=div_ds_a.id),
-            FacultyAssignment(faculty_id=faculty_objs[2][0].id, department_id=dept_it.id, branch_id=branch_it_core.id, division_id=div_it_a.id),
-            FacultyAssignment(faculty_id=faculty_objs[3][0].id, department_id=dept_desh.id, branch_id=branch_desh_core.id, division_id=div_fe_a.id),
-            FacultyAssignment(faculty_id=faculty_objs[3][0].id, department_id=dept_desh.id, branch_id=branch_desh_core.id, division_id=div_fe_b.id),
+            FacultyAssignment(faculty_id=faculty_objs[0][0].id, department_id=dept_aiml.id, branch_id=branch_aiml.id, division_id=branch_divs[branch_aiml.id]["A"].id, year="SY"),
+            FacultyAssignment(faculty_id=faculty_objs[0][0].id, department_id=dept_aiml.id, branch_id=branch_aiml.id, division_id=branch_divs[branch_aiml.id]["B"].id, year="SY"),
+            FacultyAssignment(faculty_id=faculty_objs[0][0].id, department_id=dept_cse_ai.id, branch_id=branch_cse_ai.id, division_id=branch_divs[branch_cse_ai.id]["A"].id, year="SY"),
+            FacultyAssignment(faculty_id=faculty_objs[1][0].id, department_id=dept_aiml.id, branch_id=branch_aiml.id, division_id=branch_divs[branch_aiml.id]["A"].id, year="TY"),
+            FacultyAssignment(faculty_id=faculty_objs[2][0].id, department_id=dept_aids.id, branch_id=branch_aids.id, division_id=branch_divs[branch_aids.id]["A"].id, year="SY"),
+            FacultyAssignment(faculty_id=faculty_objs[3][0].id, department_id=dept_desh.id, branch_id=branch_desh_cse.id, division_id=branch_divs[branch_desh_cse.id]["A"].id, year="FY"),
+            FacultyAssignment(faculty_id=faculty_objs[3][0].id, department_id=dept_desh.id, branch_id=branch_desh_it.id, division_id=branch_divs[branch_desh_it.id]["A"].id, year="FY"),
         ]
         db.add_all(assignments)
         db.commit()
@@ -623,9 +615,9 @@ def seed_db():
         fac1_user = db.query(User).filter(User.username == "faculty1").first()
         fac1_faculty = faculty_objs[0][0]
 
-        # Notification 1: Faculty 1 to CSE -> AI&ML -> Division A
+        # Notification 1: Faculty 1 to AIML -> CSE(AIML) -> SY -> Division A
         n1 = Notification(
-            title="Mid-Term Project Submission Guidelines - AI & ML Div A",
+            title="Mid-Term Project Submission Guidelines - CSE(AIML) SY Div A",
             description="Please submit your project proposals by Friday 5:00 PM. Review the rubrics and documentation guidelines thoroughly before submission.",
             author_id=fac1_user.id,
             author_role=UserRole.FACULTY,
@@ -637,12 +629,13 @@ def seed_db():
         db.add(NotificationTarget(
             notification_id=n1.id,
             target_type="DIVISION",
-            department_id=dept_cs.id,
-            branch_id=branch_cs_aiml.id,
-            division_id=div_aiml_a.id
+            department_id=dept_aiml.id,
+            branch_id=branch_aiml.id,
+            division_id=branch_divs[branch_aiml.id]["A"].id,
+            year="SY"
         ))
 
-        # Notification 2: Faculty 1 to CSE -> AI&ML -> Divisions A & B
+        # Notification 2: Faculty 1 to AIML -> CSE(AIML) -> SY -> Divisions A & B
         n2 = Notification(
             title="Hands-on Machine Learning Workshop Registration",
             description="Department is organizing an intensive PyTorch & Transformer Architecture workshop this Saturday. Limited seats available for Div A & B students.",
@@ -657,16 +650,18 @@ def seed_db():
             NotificationTarget(
                 notification_id=n2.id,
                 target_type="DIVISION",
-                department_id=dept_cs.id,
-                branch_id=branch_cs_aiml.id,
-                division_id=div_aiml_a.id
+                department_id=dept_aiml.id,
+                branch_id=branch_aiml.id,
+                division_id=branch_divs[branch_aiml.id]["A"].id,
+                year="SY"
             ),
             NotificationTarget(
                 notification_id=n2.id,
                 target_type="DIVISION",
-                department_id=dept_cs.id,
-                branch_id=branch_cs_aiml.id,
-                division_id=div_aiml_b.id
+                department_id=dept_aiml.id,
+                branch_id=branch_aiml.id,
+                division_id=branch_divs[branch_aiml.id]["B"].id,
+                year="SY"
             )
         ])
 
@@ -686,10 +681,10 @@ def seed_db():
             target_type="ALL"
         ))
 
-        # Notification 4: Manager to entire CSE Department
+        # Notification 4: Manager to entire AIML Department
         n4 = Notification(
-            title="CSE Department Special Research Seminar & Guest Lecture",
-            description="All students in Computer Engineering (AI&ML and Data Science) are invited to the Sharad Arena for a guest talk on Generative Systems.",
+            title="AIML Department Special Research Seminar & Guest Lecture",
+            description="All students in CSE(AIML) are invited to the Sharad Arena for a guest talk on Generative Systems.",
             author_id=mgr_id,
             author_role=UserRole.MANAGER,
             priority="NORMAL",
@@ -700,7 +695,7 @@ def seed_db():
         db.add(NotificationTarget(
             notification_id=n4.id,
             target_type="DEPARTMENT",
-            department_id=dept_cs.id
+            department_id=dept_aiml.id
         ))
 
         db.commit()

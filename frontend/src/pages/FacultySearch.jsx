@@ -529,7 +529,7 @@ export function FacultySearch() {
           </div>
           <h3 className="text-2xl font-black text-slate-900 tracking-tight">No faculty members found</h3>
           <p className="text-slate-500 mt-2 font-medium max-w-md mx-auto text-sm">
-            No classes or faculty match your search. Try searching for "Dr. Amit Kulkarni" or "Computer Engineering".
+            No classes or faculty match your search. Try searching for "Dr. Amit Kulkarni" or "CSE-AI".
           </p>
         </div>
       )}

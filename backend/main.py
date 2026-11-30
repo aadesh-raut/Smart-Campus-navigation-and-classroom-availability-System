@@ -14,6 +14,18 @@ import models
 # Create tables if not exists
 Base.metadata.create_all(bind=engine)
 
+
+def _ensure_year_columns():
+    """Add academic year columns to existing SQLite tables if upgrading in place."""
+    with engine.begin() as conn:
+        for table in ("users", "faculty_assignments", "notification_targets"):
+            cols = [row[1] for row in conn.execute(text(f"PRAGMA table_info({table})")).fetchall()]
+            if cols and "year" not in cols:
+                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN year TEXT"))
+
+
+_ensure_year_columns()
+
 app = FastAPI(title="Smart Campus System API")
 
 # Ensure uploads directory exists and mount static files
@@ -102,6 +114,7 @@ def read_users_me(current_user: User = Depends(get_current_user)):
         "branch_name": current_user.branch.name if current_user.branch else None,
         "division_id": current_user.division_id,
         "division_name": f"Division {current_user.division.name}" if current_user.division else None,
+        "year": current_user.year,
     }
 
 # Protected Routes
@@ -120,6 +133,7 @@ def student_dashboard(current_user: User = Depends(require_student)):
         "branch_name": current_user.branch.name if current_user.branch else None,
         "division_id": current_user.division_id,
         "division_name": f"Division {current_user.division.name}" if current_user.division else None,
+        "year": current_user.year,
     }
 
 @app.get("/api/faculty/dashboard")
@@ -408,6 +422,7 @@ class UserCreate(BaseModel):
     department_id: Optional[int] = None
     branch_id: Optional[int] = None
     division_id: Optional[int] = None
+    year: Optional[str] = None
 
 @app.get("/api/manager/locations")
 def api_manager_get_locations(current_user: User = Depends(require_manager), db: Session = Depends(get_db)):
@@ -523,6 +538,7 @@ def api_manager_get_users(current_user: User = Depends(require_manager), db: Ses
         "branch_name": u.branch.name if u.branch else None,
         "division_id": u.division_id,
         "division_name": f"Division {u.division.name}" if u.division else None,
+        "year": u.year,
     } for u in users]
 
 @app.post("/api/manager/users", status_code=status.HTTP_201_CREATED)
@@ -538,6 +554,7 @@ def api_manager_create_user(data: UserCreate, current_user: User = Depends(requi
             department_id=data.department_id,
             branch_id=data.branch_id,
             division_id=data.division_id,
+            year=data.year,
         )
         return {
             "id": u.id,
@@ -545,8 +562,12 @@ def api_manager_create_user(data: UserCreate, current_user: User = Depends(requi
             "email": u.email,
             "role": u.role.value,
             "department_id": u.department_id,
+            "department_name": u.department.name if u.department else None,
             "branch_id": u.branch_id,
+            "branch_name": u.branch.name if u.branch else None,
             "division_id": u.division_id,
+            "division_name": f"Division {u.division.name}" if u.division else None,
+            "year": u.year,
             "message": f"User '{u.username}' created with role {u.role.value}"
         }
     except ValueError as e:
@@ -696,11 +717,13 @@ class FacultyAssignmentRequest(BaseModel):
     department_id: int
     branch_id: int
     division_ids: List[int]
+    year: Optional[str] = None
 
 class StudentAcademicAssignRequest(BaseModel):
     department_id: Optional[int] = None
     branch_id: Optional[int] = None
     division_id: Optional[int] = None
+    year: Optional[str] = None
 
 DepartmentCreate.model_rebuild()
 BranchCreate.model_rebuild()
@@ -795,7 +818,8 @@ def api_manager_assign_faculty_divisions(data: FacultyAssignmentRequest, current
             faculty_id=data.faculty_id,
             department_id=data.department_id,
             branch_id=data.branch_id,
-            division_ids=data.division_ids
+            division_ids=data.division_ids,
+            year=data.year
         )
         return {
             "message": f"Successfully assigned {len(assigned)} division(s) to faculty member.",
@@ -827,7 +851,8 @@ def api_manager_assign_student_academic(user_id: int, data: StudentAcademicAssig
             user_id=user_id,
             department_id=data.department_id,
             branch_id=data.branch_id,
-            division_id=data.division_id
+            division_id=data.division_id,
+            year=data.year
         )
         return {
             "id": u.id,
@@ -838,6 +863,7 @@ def api_manager_assign_student_academic(user_id: int, data: StudentAcademicAssig
             "branch_name": u.branch.name if u.branch else None,
             "division_id": u.division_id,
             "division_name": f"Division {u.division.name}" if u.division else None,
+            "year": u.year,
             "message": f"Academic group updated for student '{u.username}'"
         }
     except ValueError as e:
@@ -859,9 +885,11 @@ def api_get_notifications(current_user: User = Depends(get_current_user), db: Se
 async def api_create_notification(
     title: str = Form(...),
     description: str = Form(...),
+    priority: Optional[str] = Form("NORMAL"),
     department_id: Optional[str] = Form(None),
     branch_id: Optional[str] = Form(None),
     division_ids: Optional[str] = Form(None), # Comma separated e.g. "1,2" or JSON
+    year: Optional[str] = Form(None),
     expires_at: Optional[str] = Form(None), # ISO date or YYYY-MM-DD
     file: Optional[UploadFile] = File(None),
     current_user: User = Depends(get_current_user),
@@ -916,6 +944,8 @@ async def api_create_notification(
                 shutil.copyfileobj(file.file, buffer)
             attachment_url = f"/uploads/notifications/{unique_filename}"
 
+        year_parsed = year.strip() if year and year.strip() and year.strip() != "null" else None
+
         notif = create_notification(
             db=db,
             author=current_user,
@@ -924,6 +954,8 @@ async def api_create_notification(
             department_id=dept_id_parsed,
             branch_id=branch_id_parsed,
             division_ids=div_ids_parsed if div_ids_parsed else None,
+            year=year_parsed,
+            priority=priority,
             expires_at=expires_dt,
             attachment_url=attachment_url,
             attachment_name=attachment_name,

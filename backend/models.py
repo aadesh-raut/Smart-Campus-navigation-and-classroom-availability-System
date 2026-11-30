@@ -47,6 +47,7 @@ class User(Base):
     department_id = Column(Integer, ForeignKey("departments.id"), nullable=True)
     branch_id = Column(Integer, ForeignKey("branches.id"), nullable=True)
     division_id = Column(Integer, ForeignKey("divisions.id"), nullable=True)
+    year = Column(String, nullable=True) # 'FY', 'SY', 'TY', 'Last Year'
 
     faculty_profile = relationship("Faculty", back_populates="user", uselist=False)
     department = relationship("Department", foreign_keys=[department_id])
@@ -128,6 +129,7 @@ class FacultyAssignment(Base):
     department_id = Column(Integer, ForeignKey("departments.id", ondelete="CASCADE"), nullable=False)
     branch_id = Column(Integer, ForeignKey("branches.id", ondelete="CASCADE"), nullable=False)
     division_id = Column(Integer, ForeignKey("divisions.id", ondelete="CASCADE"), nullable=False)
+    year = Column(String, nullable=True) # 'FY', 'SY', 'TY', 'Last Year' or None for all years
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     faculty = relationship("Faculty", back_populates="assignments")
@@ -249,6 +251,7 @@ class NotificationTarget(Base):
     department_id = Column(Integer, ForeignKey("departments.id", ondelete="CASCADE"), nullable=True)
     branch_id = Column(Integer, ForeignKey("branches.id", ondelete="CASCADE"), nullable=True)
     division_id = Column(Integer, ForeignKey("divisions.id", ondelete="CASCADE"), nullable=True)
+    year = Column(String, nullable=True) # 'FY', 'SY', 'TY', 'Last Year' or None for all years
     target_type = Column(String, default="DIVISION") # 'ALL', 'DEPARTMENT', 'BRANCH', 'DIVISION'
 
     notification = relationship("Notification", back_populates="targets")

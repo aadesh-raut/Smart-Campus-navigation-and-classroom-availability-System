@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Menu, X, Map, Users, DoorOpen, CalendarDays, LayoutDashboard, LogOut, Sparkles, Bell, Building2 } from 'lucide-react';
+import { Menu, X, Map, Users, DoorOpen, CalendarDays, LayoutDashboard, LogOut, Sparkles, Bell, Building2, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 
 export default function Layout({ children }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [isSidebarOpen, setSidebarOpen] = useState(false);
+  const [isDesktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
 
   const handleLogout = () => {
     logout();
@@ -90,17 +91,29 @@ export default function Layout({ children }) {
 
       {/* Sidebar */}
       <div className={`fixed inset-y-0 left-0 transform ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} 
-        md:relative md:translate-x-0 z-40 w-72 bg-white/80 backdrop-blur-xl border-r border-slate-200/50 shadow-2xl md:shadow-none 
+        ${isDesktopSidebarOpen ? 'md:relative md:translate-x-0' : 'md:fixed md:-translate-x-full'}
+        z-30 w-72 bg-white/80 backdrop-blur-xl border-r border-slate-200/50 shadow-2xl md:shadow-none 
         transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] flex flex-col h-full`}>
         
         {/* Brand */}
-        <div className="hidden md:flex items-center gap-3 px-6 h-20 border-b border-slate-200/50">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-lg shadow-blue-500/30">
-            <Sparkles size={20} />
+        <div className="hidden md:flex items-center justify-between px-6 h-20 border-b border-slate-200/50">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-lg shadow-blue-500/30">
+              <Sparkles size={20} />
+            </div>
+            <h1 className="font-extrabold text-xl tracking-tight bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
+              Smart Campus
+            </h1>
           </div>
-          <h1 className="font-extrabold text-xl tracking-tight bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
-            Smart Campus
-          </h1>
+          <button
+            type="button"
+            onClick={() => setDesktopSidebarOpen(false)}
+            title="Close sidebar"
+            aria-label="Close sidebar"
+            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+          >
+            <PanelLeftClose size={19} />
+          </button>
         </div>
 
         {/* User Profile */}
@@ -157,11 +170,24 @@ export default function Layout({ children }) {
       </div>
 
       {/* Main Content */}
-      <main className="flex-1 flex flex-col h-screen overflow-hidden z-10">
+      <main className="flex-1 flex flex-col h-screen overflow-hidden">
         <div className="hidden md:flex h-20 bg-white/40 backdrop-blur-md border-b border-slate-200/40 items-center justify-between px-10">
-          <h2 className="text-2xl font-bold text-slate-800 tracking-tight">
-            {getPageTitle()}
-          </h2>
+          <div className="flex items-center gap-3">
+            {!isDesktopSidebarOpen && (
+              <button
+                type="button"
+                onClick={() => setDesktopSidebarOpen(true)}
+                title="Open sidebar"
+                aria-label="Open sidebar"
+                className="p-2 rounded-xl bg-white/80 hover:bg-white text-slate-600 hover:text-slate-900 border border-slate-200/80 shadow-sm transition-colors cursor-pointer"
+              >
+                <PanelLeftOpen size={19} />
+              </button>
+            )}
+            <h2 className="text-2xl font-bold text-slate-800 tracking-tight">
+              {getPageTitle()}
+            </h2>
+          </div>
           <div className="flex items-center space-x-4">
             <div className="text-sm font-medium text-slate-500 bg-white/60 px-4 py-2 rounded-full border border-slate-200/60 shadow-sm">
               Academic Year 2026

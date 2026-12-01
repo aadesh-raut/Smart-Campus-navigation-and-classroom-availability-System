@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Calendar, Clock, Building, DoorOpen, BookOpen, Layers, Mail, Coffee } from 'lucide-react';
 
 const DAYS = ["All Days", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
@@ -48,7 +49,7 @@ export function FacultyScheduleModal({ isOpen, onClose, faculty, token }) {
     return schedule.filter(s => (s.day_name || '').toLowerCase() === day.toLowerCase()).length;
   };
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in overflow-y-auto">
       <div className="bg-white rounded-3xl max-w-4xl w-full p-6 sm:p-8 shadow-2xl border border-slate-100 my-8 space-y-6 relative max-h-[92vh] overflow-y-auto">
         
@@ -260,6 +261,7 @@ export function FacultyScheduleModal({ isOpen, onClose, faculty, token }) {
         )}
 
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
